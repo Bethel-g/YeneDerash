@@ -1,0 +1,131 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useI18n } from "@/components/LanguageProvider";
+import { STATUS_KEYS } from "@/lib/i18n";
+
+type Referral = {
+  id: string;
+  institutionName: string;
+  institutionType: string;
+  status: string;
+  acknowledgedAt: string | null;
+};
+
+type TrackResult = {
+  reference: string;
+  reportType: string;
+  isUrgent: boolean;
+  createdAt: string;
+  referrals: Referral[];
+};
+
+export default function TrackPage() {
+  const { t } = useI18n();
+  const [reference, setReference] = useState("");
+  const [code, setCode] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<TrackResult | null>(null);
+
+  useEffect(() => {
+    const savedRef = sessionStorage.getItem("safeher_track_ref");
+    if (savedRef) setReference(savedRef);
+  }, []);
+
+  const check = async () => {
+    if (loading) return;
+    setLoading(true);
+    setError("");
+    setResult(null);
+    try {
+      const res = await fetch("/api/reports/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: reference.trim(), code: code.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setError(t("not_found"));
+        return;
+      }
+      setResult(data.report);
+    } catch {
+      setError(t("send_failed"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const statusLabel = (status: string) => t(STATUS_KEYS[status] || "status_pending_delivery");
+
+  const statusClass = (status: string) => {
+    if (status === "ACKNOWLEDGED" || status === "ACCEPTED" || status === "COMPLETED") return "bg-success-soft text-[#085D3A]";
+    if (status === "DELIVERY_FAILED") return "bg-emergency-soft text-emergency";
+    if (status === "UNDER_REVIEW" || status === "AWAITING_ACTION" || status === "PENDING_DELIVERY" || status === "DELIVERED") return "bg-warning-soft text-warning";
+    return "bg-[#F2F4F7] text-[#344054]";
+  };
+
+  return (
+    <div className="max-w-[760px] space-y-4">
+      <Link href="/" className="btn btn-ghost pl-0 no-underline text-[#5F5968]">← {t("back")}</Link>
+      <p className="text-sm font-bold uppercase tracking-wide text-primary">{t("track_report")}</p>
+      <h1 className="text-[32px] leading-tight font-bold text-ink">{t("track_title")}</h1>
+      <p className="text-base text-[#5F5968]">{t("track_lead")}</p>
+
+      <div className="card p-5 sm:p-6 space-y-4">
+        <div>
+          <label htmlFor="trackReference" className="field-label">{t("reference_label")}</label>
+          <input id="trackReference" className="input font-mono" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="SH-XXXX-XXXX" autoComplete="off" />
+        </div>
+        <div>
+          <label htmlFor="trackCode" className="field-label">{t("private_code_label_plain")}</label>
+          <input id="trackCode" className="input font-mono" type="password" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXXXXXX" autoComplete="off" />
+        </div>
+        {error && (
+          <div className="rounded-card border border-[#F2B8B5] bg-emergency-soft p-4 text-sm text-[#7A1F1A]" role="alert">{error}</div>
+        )}
+        <div>
+          <button type="button" className="btn btn-primary" onClick={check} disabled={loading || !reference.trim() || !code.trim()}>
+            {loading ? t("checking") : t("check_status")}
+          </button>
+        </div>
+      </div>
+
+      {result && (
+        <div className="card p-5 sm:p-6 space-y-4" aria-live="polite">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-sm text-[#5F5968]">{t("reference_label")}</p>
+              <p className="font-mono text-lg font-bold text-ink">{result.reference}</p>
+            </div>
+            <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ${result.isUrgent ? "bg-emergency-soft text-emergency" : "bg-primary-soft text-primary"}`}>
+              {result.isUrgent ? t("urgent_report") : t("standard_report")}
+            </span>
+          </div>
+          <p className="text-sm text-[#5F5968]">{t("submitted_at")}: {new Date(result.createdAt).toLocaleString()}</p>
+
+          <div>
+            <h2 className="text-lg font-semibold text-ink mb-3">{t("referral_status")}</h2>
+            <div className="space-y-3">
+              {result.referrals.map((r) => (
+                <div key={r.id} className="rounded-card border border-border bg-[#FAFAF8] p-4 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-ink">{r.institutionName}</p>
+                    <p className="text-sm text-[#5F5968] mt-1">
+                      {r.acknowledgedAt ? `${t("acknowledged_at")}: ${new Date(r.acknowledgedAt).toLocaleString()}` : t("not_acknowledged_yet")}
+                    </p>
+                  </div>
+                  <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ${statusClass(r.status)}`}>
+                    {statusLabel(r.status)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

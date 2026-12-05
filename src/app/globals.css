@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color: #1F1B24;
+  background: #FAF8FC;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: #FAF8FC;
+  color: #1F1B24;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Visible focus for keyboard users (WCAG 2.2 AA) */
+:focus-visible {
+  outline: 3px solid #CBB7E2;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+}
+.skip-link:focus {
+  position: static;
+  left: auto;
+  display: inline-block;
+  padding: 8px 12px;
+  background: #fff;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-control px-4 py-3 min-h-[48px] min-w-[48px] font-semibold text-base border border-transparent transition-colors;
+  }
+  .btn-primary {
+    @apply bg-primary text-white hover:bg-primary-dark;
+  }
+  .btn-secondary {
+    @apply bg-white text-ink border-border hover:bg-[#F7F4FA];
+  }
+  .btn-emergency {
+    @apply bg-emergency text-white hover:bg-emergency-dark;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-ink border-transparent hover:bg-[#F3EEF8] px-2;
+  }
+  .input {
+    @apply w-full rounded-control border border-control bg-white px-3 py-3 min-h-[48px] text-base text-ink placeholder:text-[#7A7285];
+  }
+  .card {
+    @apply bg-surface border border-border rounded-card shadow-card;
+  }
+  .field-label {
+    @apply block text-base font-semibold text-ink mb-1;
+  }
+  .field-hint {
+    @apply text-sm text-[#5F5968] mb-2;
+  }
+}

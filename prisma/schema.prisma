@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InstitutionType {
+  ONE_STOP_CENTER
+  POLICE
+}
+
+enum ReportType {
+  STANDARD
+  EMERGENCY
+}
+
+enum ReferralStatus {
+  PENDING_DELIVERY
+  DELIVERED
+  ACKNOWLEDGED
+  ACCEPTED
+  UNDER_REVIEW
+  REFERRED
+  AWAITING_ACTION
+  COMPLETED
+  CLOSED
+  DELIVERY_FAILED
+}
+
+enum StaffRole {
+  STAFF
+  ADMIN
+}
+
+model Institution {
+  id        String          @id @default(cuid())
+  name      String
+  type      InstitutionType
+  verified  Boolean         @default(true)
+  active    Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  referrals Referral[]
+  staff     StaffUser[]
+}
+
+model StaffUser {
+  id           String      @id @default(cuid())
+  institutionId String
+  institution  Institution @relation(fields: [institutionId], references: [id])
+  name         String
+  email        String      @unique
+  passwordHash String
+  role         StaffRole   @default(STAFF)
+  active       Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  acknowledgedReferrals Referral[] @relation("AcknowledgedBy")
+}
+
+model Report {
+  id                   String     @id @default(cuid())
+  reference            String     @unique
+  verificationCodeHash String
+  language             String     @default("en")
+  isUrgent             Boolean    @default(false)
+  reportType           ReportType @default(STANDARD)
+  violenceTypes        String[]
+  description          String     @default("")
+  locationText         String     @default("")
+  gpsLat               Float?
+  gpsLng               Float?
+  // Never required: name, phone, exact address, evidence, perpetrator details.
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+  referrals            Referral[]
+  auditLogs            AuditLog[]
+}
+
+model Referral {
+  id             String         @id @default(cuid())
+  reportId       String
+  report         Report         @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  institutionId  String
+  institution    Institution    @relation(fields: [institutionId], references: [id])
+  status         ReferralStatus @default(PENDING_DELIVERY)
+  acknowledgedById String?
+  acknowledgedBy StaffUser?     @relation("AcknowledgedBy", fields: [acknowledgedById], references: [id])
+  acknowledgedAt DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([institutionId, status])
+  @@index([reportId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  reportId  String?
+  report    Report?  @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  actorType String
+  actorId   String?
+  action    String
+  details   String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([reportId])
+  @@index([createdAt])
+}
