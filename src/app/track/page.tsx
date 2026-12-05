@@ -21,6 +21,10 @@ type TrackResult = {
   referrals: Referral[];
 };
 
+type NotificationItem = { id: string; type: string; title: string; body: string; isRead: boolean; createdAt: string };
+type MessageItem = { id: string; senderType: string; senderName: string; body: string; createdAt: string };
+type Conversation = { referralId: string; institutionName: string; status: string; messages: MessageItem[] };
+
 export default function TrackPage() {
   const { t } = useI18n();
   const [reference, setReference] = useState("");
@@ -28,17 +32,42 @@ export default function TrackPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<TrackResult | null>(null);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [chatInputs, setChatInputs] = useState<Record<string, string>>({});
+  const [sending, setSending] = useState<string | null>(null);
+  const [chatError, setChatError] = useState<string>("");
 
   useEffect(() => {
     const savedRef = sessionStorage.getItem("safeher_track_ref");
     if (savedRef) setReference(savedRef);
   }, []);
 
+  const loadMessages = async (ref: string, c: string) => {
+    const res = await fetch("/api/reports/messages/list", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference: ref, code: c }),
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) setConversations(data.conversations || []);
+  };
+
+  const loadNotifications = async (ref: string, c: string) => {
+    const res = await fetch("/api/reports/notifications", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference: ref, code: c }),
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) setNotifications(data.notifications || []);
+  };
+
   const check = async () => {
     if (loading) return;
     setLoading(true);
     setError("");
     setResult(null);
+    setNotifications([]);
+    setConversations([]);
     try {
       const res = await fetch("/api/reports/track", {
         method: "POST",
@@ -51,6 +80,10 @@ export default function TrackPage() {
         return;
       }
       setResult(data.report);
+      await Promise.all([
+        loadNotifications(reference.trim(), code.trim()),
+        loadMessages(reference.trim(), code.trim()),
+      ]);
     } catch {
       setError(t("send_failed"));
     } finally {
@@ -58,8 +91,32 @@ export default function TrackPage() {
     }
   };
 
-  const statusLabel = (status: string) => t(STATUS_KEYS[status] || "status_pending_delivery");
+  const sendMessage = async (referralId: string) => {
+    const text = (chatInputs[referralId] || "").trim();
+    if (!text || sending) return;
+    setSending(referralId);
+    setChatError("");
+    try {
+      const res = await fetch("/api/reports/messages/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: reference.trim(), code: code.trim(), referralId, body: text }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setChatError(t("send_failed"));
+        return;
+      }
+      setChatInputs((p) => ({ ...p, [referralId]: "" }));
+      await loadMessages(reference.trim(), code.trim());
+    } catch {
+      setChatError(t("send_failed"));
+    } finally {
+      setSending(null);
+    }
+  };
 
+  const statusLabel = (status: string) => t(STATUS_KEYS[status] || "status_pending_delivery");
   const statusClass = (status: string) => {
     if (status === "ACKNOWLEDGED" || status === "ACCEPTED" || status === "COMPLETED") return "bg-success-soft text-[#085D3A]";
     if (status === "DELIVERY_FAILED") return "bg-emergency-soft text-emergency";
@@ -68,7 +125,7 @@ export default function TrackPage() {
   };
 
   return (
-    <div className="max-w-[760px] space-y-4">
+    <div className="max-w-[860px] space-y-4">
       <Link href="/" className="btn btn-ghost pl-0 no-underline text-[#5F5968]">← {t("back")}</Link>
       <p className="text-sm font-bold uppercase tracking-wide text-primary">{t("track_report")}</p>
       <h1 className="text-[32px] leading-tight font-bold text-ink">{t("track_title")}</h1>
@@ -94,37 +151,104 @@ export default function TrackPage() {
       </div>
 
       {result && (
-        <div className="card p-5 sm:p-6 space-y-4" aria-live="polite">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-sm text-[#5F5968]">{t("reference_label")}</p>
-              <p className="font-mono text-lg font-bold text-ink">{result.reference}</p>
+        <>
+          <div className="card p-5 sm:p-6 space-y-4" aria-live="polite">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm text-[#5F5968]">{t("reference_label")}</p>
+                <p className="font-mono text-lg font-bold text-ink">{result.reference}</p>
+              </div>
+              <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ${result.isUrgent ? "bg-emergency-soft text-emergency" : "bg-primary-soft text-primary"}`}>
+                {result.isUrgent ? t("urgent_report") : t("standard_report")}
+              </span>
             </div>
-            <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ${result.isUrgent ? "bg-emergency-soft text-emergency" : "bg-primary-soft text-primary"}`}>
-              {result.isUrgent ? t("urgent_report") : t("standard_report")}
-            </span>
-          </div>
-          <p className="text-sm text-[#5F5968]">{t("submitted_at")}: {new Date(result.createdAt).toLocaleString()}</p>
+            <p className="text-sm text-[#5F5968]">{t("submitted_at")}: {new Date(result.createdAt).toLocaleString()}</p>
 
-          <div>
-            <h2 className="text-lg font-semibold text-ink mb-3">{t("referral_status")}</h2>
-            <div className="space-y-3">
-              {result.referrals.map((r) => (
-                <div key={r.id} className="rounded-card border border-border bg-[#FAFAF8] p-4 flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-ink">{r.institutionName}</p>
-                    <p className="text-sm text-[#5F5968] mt-1">
-                      {r.acknowledgedAt ? `${t("acknowledged_at")}: ${new Date(r.acknowledgedAt).toLocaleString()}` : t("not_acknowledged_yet")}
-                    </p>
+            <div>
+              <h2 className="text-lg font-semibold text-ink mb-3">{t("referral_status")}</h2>
+              <div className="space-y-3">
+                {result.referrals.map((r) => (
+                  <div key={r.id} className="rounded-card border border-border bg-[#FAFAF8] p-4 flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold text-ink">{r.institutionName}</p>
+                      <p className="text-sm text-[#5F5968] mt-1">
+                        {r.acknowledgedAt ? `${t("acknowledged_at")}: ${new Date(r.acknowledgedAt).toLocaleString()}` : t("not_acknowledged_yet")}
+                      </p>
+                    </div>
+                    <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ${statusClass(r.status)}`}>
+                      {statusLabel(r.status)}
+                    </span>
                   </div>
-                  <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ${statusClass(r.status)}`}>
-                    {statusLabel(r.status)}
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+
+          <div className="card p-5 sm:p-6 space-y-4">
+            <h2 className="text-lg font-semibold text-ink">{t("notifications_title")}</h2>
+            {notifications.length === 0 ? (
+              <p className="text-sm text-[#5F5968]">{t("no_notifications")}</p>
+            ) : (
+              <div className="space-y-3">
+                {notifications.map((n) => (
+                  <div key={n.id} className="rounded-card border border-border bg-[#FAFAF8] p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-semibold text-ink">{n.title}</p>
+                      <span className="text-xs text-[#6B6573] whitespace-nowrap">{new Date(n.createdAt).toLocaleString()}</span>
+                    </div>
+                    <p className="text-sm text-[#5F5968] mt-1">{n.body}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="card p-5 sm:p-6 space-y-5">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">{t("secure_chat")}</h2>
+              <p className="text-sm text-[#5F5968] mt-1">{t("secure_chat_hint")}</p>
+            </div>
+            {chatError && <div className="rounded-card border border-[#F2B8B5] bg-emergency-soft p-3 text-sm text-[#7A1F1A]" role="alert">{chatError}</div>}
+            {conversations.map((conv) => (
+              <div key={conv.referralId} className="rounded-card border border-border p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold text-ink">{conv.institutionName}</p>
+                  <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(conv.status)}`}>{statusLabel(conv.status)}</span>
+                </div>
+                <div className="space-y-2 max-h-[320px] overflow-auto pr-1">
+                  {conv.messages.length === 0 ? (
+                    <p className="text-sm text-[#5F5968]">{t("no_messages")}</p>
+                  ) : conv.messages.map((m) => {
+                    const mine = m.senderType === "SURVIVOR";
+                    return (
+                      <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                        <div className={`max-w-[85%] rounded-card px-3 py-2 text-sm ${mine ? "bg-primary text-white" : m.senderType === "SYSTEM" ? "bg-[#F2F4F7] text-[#344054]" : "bg-[#F3EEF8] text-ink"}`}>
+                          <p className={`text-xs mb-1 ${mine ? "text-white/80" : "text-[#6B6573]"}`}>{mine ? t("you") : m.senderName}</p>
+                          <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                          <p className={`text-[11px] mt-1 ${mine ? "text-white/70" : "text-[#6B6573]"}`}>{new Date(m.createdAt).toLocaleString()}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-2 items-end">
+                  <label className="sr-only" htmlFor={`msg-${conv.referralId}`}>{t("type_message")}</label>
+                  <textarea
+                    id={`msg-${conv.referralId}`}
+                    className="input min-h-[72px]"
+                    value={chatInputs[conv.referralId] || ""}
+                    onChange={(e) => setChatInputs((p) => ({ ...p, [conv.referralId]: e.target.value }))}
+                    placeholder={t("type_message")}
+                    maxLength={2000}
+                  />
+                  <button type="button" className="btn btn-primary shrink-0" onClick={() => sendMessage(conv.referralId)} disabled={sending === conv.referralId || !(chatInputs[conv.referralId] || "").trim()}>
+                    {sending === conv.referralId ? "..." : t("send_message")}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

@@ -126,6 +126,16 @@ const en: Dict = {
   none: "None",
   yes: "Yes",
   no: "No",
+  notifications_title: "Updates",
+  no_notifications: "No updates yet.",
+  secure_chat: "Secure messages",
+  secure_chat_hint: "You can send a message to the assigned staff for this referral. Only people handling your report can see it.",
+  type_message: "Type a message",
+  send_message: "Send message",
+  no_messages: "No messages yet.",
+  message_sent: "Message sent.",
+  you: "You",
+  system: "System",
 };
 
 const am: Dict = {
@@ -245,6 +255,16 @@ const am: Dict = {
   none: "የለም",
   yes: "አዎ",
   no: "አይ",
+  notifications_title: "ዝመናዎች",
+  no_notifications: "ገና ዝመና የለም።",
+  secure_chat: "ደህንነቱ የተጠበቀ መልዕክት",
+  secure_chat_hint: "ለዚህ ሪፈራል ለተመደበው ሰራተኛ መልዕክት መላክ ይችላሉ። ሪፖርትዎን የሚያስተናግዱ ሰዎች ብቻ ሊያዩት ይችላሉ።",
+  type_message: "መልዕክት ይጻፉ",
+  send_message: "መልዕክት ላክ",
+  no_messages: "ገና መልዕክት የለም።",
+  message_sent: "መልዕክቱ ተልኳል።",
+  you: "እርስዎ",
+  system: "ስርዓት",
 };
 
 // Afaan Oromo translation (UI labels). Please have a native speaker review before public pilot.
@@ -365,6 +385,16 @@ const om: Dict = {
   none: "Homaa",
   yes: "Eeyyee",
   no: "Lakki",
+  notifications_title: "Odeeffannoowwan",
+  no_notifications: "Odeeffannoon hin jiru.",
+  secure_chat: "Ergaa nageenya qabu",
+  secure_chat_hint: "Hojjetaa ramadameef ergaa erguu dandeessa. Namoota gabaasa kee qofa ilaalu.",
+  type_message: "Ergaa barreessi",
+  send_message: "Ergaa ergi",
+  no_messages: "Ergaan hin jiru.",
+  message_sent: "Ergaan ergameera.",
+  you: "Si",
+  system: "Sirna",
 };
 
 // Tigrinya translation (UI labels). Please have a native speaker review before public pilot.
@@ -485,6 +515,16 @@ const ti: Dict = {
   none: "የለን",
   yes: "እወ",
   no: "ኣይፋል",
+  notifications_title: "ሓበሬታታት",
+  no_notifications: "ገና ሓበሬታ የለን።",
+  secure_chat: "ውሑስ መልእኽቲ",
+  secure_chat_hint: "ንተመደበ ሰራሕተኛ ናይዚ ሪፈራል መልእኽቲ ክትልእኽ ትኽእል/ሊ። ጸብጻብካ/ኪ ዝሕዙ ሰባት ጥራይ ክርእይዎ ይኽእሉ።",
+  type_message: "መልእኽቲ ጽሓፍ",
+  send_message: "መልእኽቲ ስደድ",
+  no_messages: "ገና መልእኽቲ የለን።",
+  message_sent: "መልእኽቲ ተላኢኹ።",
+  you: "ንስኻ/ኺ",
+  system: "ስርዓት",
 };
 
 export const translations: Record<Lang, Dict> = { en, am, om, ti };

@@ -32,6 +32,9 @@ type Referral = {
   };
 };
 
+type NotificationItem = { id: string; type: string; title: string; body: string; isRead: boolean; createdAt: string; referralId: string | null };
+type MessageItem = { id: string; senderType: string; senderName: string; body: string; createdAt: string };
+
 const STATUS_LABELS: Record<string, string> = {
   PENDING_DELIVERY: "Pending delivery",
   DELIVERED: "Delivered",
@@ -56,9 +59,15 @@ export default function StaffDashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<StaffUser | null>(null);
   const [referrals, setReferrals] = useState<Referral[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [ackLoading, setAckLoading] = useState<string | null>(null);
+  const [openChat, setOpenChat] = useState<Record<string, boolean>>({});
+  const [messages, setMessages] = useState<Record<string, MessageItem[]>>({});
+  const [chatInputs, setChatInputs] = useState<Record<string, string>>({});
+  const [chatLoading, setChatLoading] = useState<string | null>(null);
+  const [chatSending, setChatSending] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,13 +81,18 @@ export default function StaffDashboardPage() {
       }
       setUser(meData.user);
 
-      const refRes = await fetch("/api/staff/referrals", { cache: "no-store" });
+      const [refRes, notifRes] = await Promise.all([
+        fetch("/api/staff/referrals", { cache: "no-store" }),
+        fetch("/api/staff/notifications", { cache: "no-store" }),
+      ]);
       const refData = await refRes.json();
+      const notifData = await notifRes.json();
       if (!refRes.ok || !refData.ok) {
         setError(refData.message || "Could not load referrals.");
         return;
       }
       setReferrals(refData.referrals);
+      if (notifRes.ok && notifData.ok) setNotifications(notifData.notifications || []);
     } catch {
       setError("Could not load dashboard.");
     } finally {
@@ -87,6 +101,23 @@ export default function StaffDashboardPage() {
   }, [router]);
 
   useEffect(() => { load(); }, [load]);
+
+  const loadMessages = async (referralId: string) => {
+    setChatLoading(referralId);
+    try {
+      const res = await fetch(`/api/staff/referrals/${referralId}/messages`, { cache: "no-store" });
+      const data = await res.json();
+      if (res.ok && data.ok) setMessages((p) => ({ ...p, [referralId]: data.messages || [] }));
+    } finally {
+      setChatLoading(null);
+    }
+  };
+
+  const toggleChat = async (referralId: string) => {
+    const next = !openChat[referralId];
+    setOpenChat((p) => ({ ...p, [referralId]: next }));
+    if (next) await loadMessages(referralId);
+  };
 
   const acknowledge = async (id: string) => {
     setAckLoading(id);
@@ -98,6 +129,7 @@ export default function StaffDashboardPage() {
         return;
       }
       await load();
+      if (openChat[id]) await loadMessages(id);
     } catch {
       setError("Could not acknowledge referral.");
     } finally {
@@ -105,11 +137,42 @@ export default function StaffDashboardPage() {
     }
   };
 
+  const sendMessage = async (referralId: string) => {
+    const text = (chatInputs[referralId] || "").trim();
+    if (!text || chatSending) return;
+    setChatSending(referralId);
+    try {
+      const res = await fetch(`/api/staff/referrals/${referralId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: text }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setError(data.message || "Could not send message.");
+        return;
+      }
+      setChatInputs((p) => ({ ...p, [referralId]: "" }));
+      await loadMessages(referralId);
+    } catch {
+      setError("Could not send message.");
+    } finally {
+      setChatSending(null);
+    }
+  };
+
+  const markNotificationsRead = async () => {
+    await fetch("/api/staff/notifications/read", { method: "POST" });
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+  };
+
   const logout = async () => {
     await fetch("/api/staff/logout", { method: "POST" });
     router.push("/staff/login");
     router.refresh();
   };
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
     <div className="space-y-5">
@@ -130,10 +193,32 @@ export default function StaffDashboardPage() {
       </div>
 
       <div className="rounded-card border border-[#C9DEEC] bg-info-soft p-4 text-sm text-ink">
-        <p><span className="font-semibold">Prototype note:</span> You see only referrals for your institution. Only survivor-approved fields are shown. Acknowledgment records who and when.</p>
+        <p><span className="font-semibold">Prototype note:</span> You see only referrals for your institution. Only survivor-approved fields are shown. Acknowledgment records who and when. Messages are secure case communication.</p>
       </div>
 
       {error && <div className="rounded-card border border-[#F2B8B5] bg-emergency-soft p-4 text-sm text-[#7A1F1A]" role="alert">{error}</div>}
+
+      <section className="card p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-ink">Notifications {unreadCount > 0 ? <span className="ml-2 inline-flex rounded-full bg-emergency-soft px-2 py-0.5 text-xs font-bold text-emergency">{unreadCount} unread</span> : null}</h2>
+          {unreadCount > 0 && <button type="button" className="btn btn-secondary min-h-[40px] py-2" onClick={markNotificationsRead}>Mark all read</button>}
+        </div>
+        {notifications.length === 0 ? (
+          <p className="text-sm text-[#5F5968]">No notifications.</p>
+        ) : (
+          <div className="space-y-2 max-h-[260px] overflow-auto pr-1">
+            {notifications.slice(0, 10).map((n) => (
+              <div key={n.id} className={`rounded-card border p-3 ${n.isRead ? "border-border bg-[#FAFAF8]" : "border-[#E6D7F2] bg-primary-soft"}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm font-semibold text-ink">{n.title}</p>
+                  <span className="text-xs text-[#6B6573] whitespace-nowrap">{new Date(n.createdAt).toLocaleString()}</span>
+                </div>
+                <p className="text-sm text-[#5F5968] mt-1">{n.body}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {loading ? (
         <div className="card p-6 text-[#5F5968]">Loading referrals...</div>
@@ -161,7 +246,7 @@ export default function StaffDashboardPage() {
                     Submitted: {new Date(r.report.createdAt).toLocaleString()} · Type: {r.report.reportType === "EMERGENCY" ? "Emergency" : "Standard"} · Language: {r.report.language.toUpperCase()}
                   </p>
                 </div>
-                <div>
+                <div className="flex flex-wrap gap-2">
                   {r.status !== "ACKNOWLEDGED" ? (
                     <button
                       type="button"
@@ -178,6 +263,9 @@ export default function StaffDashboardPage() {
                       <p>{r.acknowledgedAt ? new Date(r.acknowledgedAt).toLocaleString() : ""}</p>
                     </div>
                   )}
+                  <button type="button" className="btn btn-secondary" onClick={() => toggleChat(r.id)}>
+                    {openChat[r.id] ? "Hide messages" : "Messages"}
+                  </button>
                 </div>
               </div>
 
@@ -187,6 +275,45 @@ export default function StaffDashboardPage() {
                 <Field label="GPS (optional)" value={r.report.gpsLat != null && r.report.gpsLng != null ? `${r.report.gpsLat.toFixed(5)}, ${r.report.gpsLng.toFixed(5)}` : "Not provided"} />
                 <Field label="Details (optional)" value={r.report.description || "No details provided"} />
               </div>
+
+              {openChat[r.id] && (
+                <div className="rounded-card border border-border bg-[#FBFAFC] p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-semibold text-ink">Secure case chat</h3>
+                    <button type="button" className="btn btn-secondary min-h-[40px] py-2" onClick={() => loadMessages(r.id)} disabled={chatLoading === r.id}>
+                      {chatLoading === r.id ? "Loading..." : "Refresh"}
+                    </button>
+                  </div>
+                  <div className="space-y-2 max-h-[300px] overflow-auto pr-1">
+                    {(messages[r.id] || []).length === 0 ? (
+                      <p className="text-sm text-[#5F5968]">No messages yet.</p>
+                    ) : (messages[r.id] || []).map((m) => {
+                      const mine = m.senderType === "STAFF";
+                      return (
+                        <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                          <div className={`max-w-[85%] rounded-card px-3 py-2 text-sm ${mine ? "bg-primary text-white" : m.senderType === "SYSTEM" ? "bg-[#F2F4F7] text-[#344054]" : "bg-white border border-border text-ink"}`}>
+                            <p className={`text-xs mb-1 ${mine ? "text-white/80" : "text-[#6B6573]"}`}>{m.senderName}</p>
+                            <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                            <p className={`text-[11px] mt-1 ${mine ? "text-white/70" : "text-[#6B6573]"}`}>{new Date(m.createdAt).toLocaleString()}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="flex gap-2 items-end">
+                    <textarea
+                      className="input min-h-[72px]"
+                      value={chatInputs[r.id] || ""}
+                      onChange={(e) => setChatInputs((p) => ({ ...p, [r.id]: e.target.value }))}
+                      placeholder="Type a secure message to the survivor..."
+                      maxLength={2000}
+                    />
+                    <button type="button" className="btn btn-primary shrink-0" onClick={() => sendMessage(r.id)} disabled={chatSending === r.id || !(chatInputs[r.id] || "").trim()}>
+                      {chatSending === r.id ? "..." : "Send"}
+                    </button>
+                  </div>
+                </div>
+              )}
             </article>
           ))}
         </div>

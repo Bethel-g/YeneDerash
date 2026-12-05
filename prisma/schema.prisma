@@ -35,6 +35,23 @@ enum StaffRole {
   ADMIN
 }
 
+enum MessageSenderType {
+  SURVIVOR
+  STAFF
+  SYSTEM
+}
+
+enum NotificationAudience {
+  STAFF
+  SURVIVOR
+}
+
+enum NotificationChannel {
+  IN_APP
+  SMS
+  EMAIL
+}
+
 model Institution {
   id        String          @id @default(cuid())
   name      String
@@ -59,6 +76,9 @@ model StaffUser {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
   acknowledgedReferrals Referral[] @relation("AcknowledgedBy")
+  assignedReferrals     Referral[] @relation("AssignedTo")
+  sentMessages          CaseMessage[]
+  notifications         Notification[]
 }
 
 model Report {
@@ -78,23 +98,68 @@ model Report {
   updatedAt            DateTime   @updatedAt
   referrals            Referral[]
   auditLogs            AuditLog[]
+  notifications        Notification[]
 }
 
 model Referral {
-  id             String         @id @default(cuid())
-  reportId       String
-  report         Report         @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  institutionId  String
-  institution    Institution    @relation(fields: [institutionId], references: [id])
-  status         ReferralStatus @default(PENDING_DELIVERY)
+  id               String         @id @default(cuid())
+  reportId         String
+  report           Report         @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  institutionId    String
+  institution      Institution    @relation(fields: [institutionId], references: [id])
+  status           ReferralStatus @default(PENDING_DELIVERY)
   acknowledgedById String?
-  acknowledgedBy StaffUser?     @relation("AcknowledgedBy", fields: [acknowledgedById], references: [id])
-  acknowledgedAt DateTime?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  acknowledgedBy   StaffUser?     @relation("AcknowledgedBy", fields: [acknowledgedById], references: [id])
+  acknowledgedAt   DateTime?
+  assignedStaffId  String?
+  assignedStaff    StaffUser?     @relation("AssignedTo", fields: [assignedStaffId], references: [id])
+  assignedAt       DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  messages         CaseMessage[]
+  notifications    Notification[]
 
   @@index([institutionId, status])
   @@index([reportId])
+}
+
+model CaseMessage {
+  id              String            @id @default(cuid())
+  referralId      String
+  referral        Referral          @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  senderType      MessageSenderType
+  senderStaffId   String?
+  senderStaff     StaffUser?        @relation(fields: [senderStaffId], references: [id])
+  body            String
+  createdAt       DateTime          @default(now())
+  readBySurvivorAt DateTime?
+  readByStaffAt    DateTime?
+
+  @@index([referralId, createdAt])
+}
+
+model Notification {
+  id            String               @id @default(cuid())
+  audience      NotificationAudience
+  channel       NotificationChannel  @default(IN_APP)
+  type          String
+  title         String
+  body          String
+  isRead        Boolean              @default(false)
+  readAt        DateTime?
+  reportId      String?
+  report        Report?              @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  referralId    String?
+  referral      Referral?            @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  institutionId String?
+  staffUserId   String?
+  staffUser     StaffUser?           @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+  metadata      String               @default("")
+  createdAt     DateTime             @default(now())
+
+  @@index([audience, staffUserId, isRead])
+  @@index([reportId, audience, isRead])
+  @@index([createdAt])
 }
 
 model AuditLog {

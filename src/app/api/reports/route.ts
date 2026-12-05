@@ -41,13 +41,14 @@ export async function POST(req: Request) {
     const institutions = await prisma.institution.findMany({
       where: { type: { in: destinationTypes }, verified: true, active: true },
       orderBy: { createdAt: "asc" },
+      include: { staff: { where: { active: true } } },
     });
 
     // Ensure one institution per selected type (prototype: first active verified)
-    const selectedInstitutions: { id: string; type: string }[] = [];
+    const selectedInstitutions = [] as typeof institutions;
     for (const t of destinationTypes) {
       const found = institutions.find((i) => i.type === t);
-      if (found) selectedInstitutions.push({ id: found.id, type: found.type });
+      if (found) selectedInstitutions.push(found);
     }
     if (selectedInstitutions.length === 0) {
       return NextResponse.json({ ok: false, message: "No verified active destination available." }, { status: 400 });
@@ -86,6 +87,49 @@ export async function POST(req: Request) {
           actorType: "SURVIVOR",
           action: "REPORT_CREATED",
           details: `type=${reportType};destinations=${selectedInstitutions.map((i) => i.type).join(",")}`,
+        },
+      });
+
+      // Notifications for institution staff (in-app). No report details in notification body.
+      for (const referral of created.referrals) {
+        const inst = selectedInstitutions.find((i) => i.id === referral.institutionId);
+        const staffMembers = inst?.staff || [];
+        for (const staff of staffMembers) {
+          await tx.notification.create({
+            data: {
+              audience: "STAFF",
+              channel: "IN_APP",
+              type: "NEW_REFERRAL",
+              title: isUrgent ? "New urgent referral received" : "New referral received",
+              body: "A new report referral was received. Open the dashboard to review and acknowledge it.",
+              reportId: created.id,
+              referralId: referral.id,
+              institutionId: referral.institutionId,
+              staffUserId: staff.id,
+            },
+          });
+        }
+
+        // If configured channels existed (SMS/email), we would queue them here.
+        // Prototype: record an in-app system note only; no real SMS/email is sent.
+        await tx.caseMessage.create({
+          data: {
+            referralId: referral.id,
+            senderType: "SYSTEM",
+            body: "Report received. Waiting for institution acknowledgment.",
+          },
+        });
+      }
+
+      // Survivor-facing notification (visible after ref+code tracking)
+      await tx.notification.create({
+        data: {
+          audience: "SURVIVOR",
+          channel: "IN_APP",
+          type: "REPORT_SUBMITTED",
+          title: "Report submitted",
+          body: "Your report was submitted. You can track updates here using your reference and private code.",
+          reportId: created.id,
         },
       });
 
