@@ -52,12 +52,17 @@ export default function HomePage() {
         <Link href="/staff/login" className="btn btn-secondary no-underline">{t("staff_sign_in")}</Link>
       </div>
 
-      <div className="border border-[#EAE5D3] bg-[#FFFDF7] rounded-lg p-4 flex items-start gap-3" role="note">
+      <div className="border border-[#EAE5D3] bg-[#FFFDF7] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center gap-3" role="note">
         <div className="flex-1">
           <p className="font-medium text-ink">{t("safety_note_title")}</p>
           <p className="text-sm text-[#5F5968] mt-1">{t("quick_exit_note")}</p>
         </div>
-        <AudioButton textKey="quick_exit_note" />
+        <div className="flex items-center gap-2 shrink-0">
+          <Link href="/safety-note" className="btn btn-primary no-underline py-2 px-4 min-h-[42px] text-sm">
+            {t("safety_note_title")} →
+          </Link>
+          <AudioButton textKey="quick_exit_note" />
+        </div>
       </div>
     </div>
   );

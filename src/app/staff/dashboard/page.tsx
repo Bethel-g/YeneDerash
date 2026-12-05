@@ -189,7 +189,10 @@ export default function StaffDashboardPage() {
         <div className="flex gap-2">
           <button type="button" className="btn btn-secondary" onClick={load}>Refresh</button>
           {user?.role === "ADMIN" && (
-            <button type="button" className="btn btn-secondary" onClick={() => router.push("/staff/support")}>Support directory</button>
+            <>
+              <button type="button" className="btn btn-secondary" onClick={() => router.push("/staff/support")}>Support directory</button>
+              <button type="button" className="btn btn-secondary" onClick={() => router.push("/staff/education")}>Safety Education</button>
+            </>
           )}
           <button type="button" className="btn btn-secondary" onClick={logout}>Sign out</button>
         </div>
