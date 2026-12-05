@@ -13,7 +13,6 @@ export default function HomePage() {
         <h1 id="home-title" className="text-3xl sm:text-[36px] leading-tight font-bold text-ink">
           {t("home_title")}
         </h1>
-        <p className="text-base text-[#5F5968]">{t("home_lead")}</p>
       </section>
 
       <section aria-label={t("home_eyebrow")} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -38,9 +37,9 @@ export default function HomePage() {
         </Link>
       </section>
 
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-3">
         <Link href="/track" className="btn btn-secondary no-underline">{t("track_report")}</Link>
-        <Link href="/staff/login" className="text-sm text-[#5F5968] underline underline-offset-2">{t("staff_sign_in")}</Link>
+        <Link href="/staff/login" className="btn btn-secondary no-underline">{t("staff_sign_in")}</Link>
       </div>
 
       <div className="border border-[#EAE5D3] bg-[#FFFDF7] rounded-lg p-4 flex items-start gap-3" role="note">
