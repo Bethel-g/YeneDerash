@@ -96,7 +96,7 @@ Open http://localhost:3000
 ## Known prototype limits
 
 - Audio uses browser speech synthesis (tap-to-play), not recorded human audio files.
-- Afaan Oromo and Tigrinya translations cover key demo labels; full native-speaker review is required.
+- Amharic, Afaan Oromo, and Tigrinya UI translations are included for the survivor demo flow; native-speaker review is recommended before any public pilot.
 - No real SMS/email/dispatch integrations.
 - Staff auth is a minimal prototype session (seeded accounts), not a production IAM setup.
 - Retention/deletion policy is not enforced automatically (must be scheduled before any pilot).

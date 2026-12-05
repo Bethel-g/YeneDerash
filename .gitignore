@@ -18,3 +18,7 @@ npm-debug.log*
 
 # prisma
 /prisma/dev.db
+
+# typescript
+*.tsbuildinfo
+tsconfig.tsbuildinfo

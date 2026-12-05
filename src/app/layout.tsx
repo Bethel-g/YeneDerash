@@ -3,6 +3,8 @@ import { Noto_Sans, Noto_Sans_Ethiopic } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { AppHeader } from "@/components/AppHeader";
+import { AppFooter } from "@/components/AppFooter";
+import { SkipLink } from "@/components/SkipLink";
 
 const notoSans = Noto_Sans({
   subsets: ["latin"],
@@ -30,15 +32,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${notoSans.variable} ${notoEthiopic.variable}`}>
       <body className="font-sans min-h-screen">
         <LanguageProvider>
-          <a className="skip-link" href="#main">Skip to main content</a>
+          <SkipLink />
           <AppHeader />
           <main id="main" className="mx-auto max-w-[1120px] px-4 sm:px-6 py-6 sm:py-8">
             {children}
           </main>
-          <footer className="mx-auto max-w-[1120px] px-4 sm:px-6 pb-10 text-sm text-[#5F5968]">
-            <p><span className="font-semibold text-ink">SafeHer Ethiopia</span> — Prototype for demonstration only. Invented data. No real services are contacted.</p>
-            <p className="mt-1">If you are in danger, contact a trusted person or local emergency services if it is safe to do so.</p>
-          </footer>
+          <AppFooter />
         </LanguageProvider>
       </body>
     </html>
