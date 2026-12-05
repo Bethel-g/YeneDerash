@@ -467,3 +467,52 @@ model SupportDirectoryAudit {
   @@index([entityType, entityId])
   @@index([createdAt])
 }
+
+enum EducationCategory {
+  UNDERSTANDING_GBV
+  TYPES_AND_SIGNS
+  PROTECTION_AND_SAFETY
+  PREVENTION
+  REPORTING
+  SUPPORTING_SURVIVORS
+  ETHIOPIA_RESOURCES
+}
+
+enum EducationResourceType {
+  ARTICLE
+  VIDEO
+  EXTERNAL_LINK
+  ILLUSTRATION
+}
+
+enum EducationPublishStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+model EducationalResource {
+  id                         String                 @id @default(cuid())
+  category                   EducationCategory
+  resourceType               EducationResourceType  @default(ARTICLE)
+  status                     EducationPublishStatus @default(DRAFT)
+  titleEn                    String
+  titleAm                    String                 @default("")
+  summaryEn                  String                 @default("")
+  summaryAm                  String                 @default("")
+  contentEn                  String                 @default("")
+  contentAm                  String                 @default("")
+  imageUrl                   String                 @default("")
+  videoUrl                   String                 @default("")
+  externalUrl                String                 @default("")
+  isMedicalOrLegalDisclaimer Boolean                @default(true)
+  createdByStaffId           String?
+  reviewedByStaffId          String?
+  publishedAt                DateTime?
+  createdAt                  DateTime               @default(now())
+  updatedAt                  DateTime               @updatedAt
+
+  @@index([category, status])
+  @@index([status, updatedAt])
+}

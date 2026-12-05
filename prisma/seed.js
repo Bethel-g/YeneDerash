@@ -3,12 +3,12 @@ const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
 
-async function upsertDemoStaff({ email, legacyEmail, name, institutionId, passwordHash }) {
+async function upsertDemoStaff({ email, legacyEmail, name, institutionId, passwordHash, role = 'STAFF' }) {
   const [existing, legacy] = await Promise.all([
     prisma.staffUser.findUnique({ where: { email } }),
     prisma.staffUser.findUnique({ where: { email: legacyEmail } }),
   ]);
-  const data = { name, institutionId, passwordHash, role: 'STAFF', active: true };
+  const data = { name, institutionId, passwordHash, role, active: true };
 
   if (legacy && !existing) {
     await prisma.staffUser.update({
@@ -61,6 +61,15 @@ async function main() {
     passwordHash,
   });
 
+  await upsertDemoStaff({
+    email: 'admin@safeher.demo',
+    legacyEmail: 'admin@yenederash.demo',
+    name: 'Selamawit Girma (Demo Admin)',
+    institutionId: osc.id,
+    passwordHash,
+    role: 'ADMIN',
+  });
+
   const proposedHospitals = [
     ['support_gandhi_demo', 'Gandhi Memorial Hospital', 'ጋንዲ መታሰቢያ ሆስፒታል'],
     ['support_menelik_demo', 'Menelik II Hospital', 'ዳግማዊ ምኒልክ ሆስፒታል'],
@@ -97,10 +106,30 @@ async function main() {
     create: { id: 'support-police-991-demo', name: 'Addis Ababa Police', number: '991', category: 'EMERGENCY', contactType: 'OTHER', description: 'Emergency availability and service type pending verification.', verificationStatus: 'PENDING_VERIFICATION', isDemo: true, active: true },
   });
 
+  await prisma.educationalResource.upsert({
+    where: { id: 'edu-ethiopia-rights-overview' },
+    update: { status: 'PUBLISHED' },
+    create: {
+      id: 'edu-ethiopia-rights-overview',
+      category: 'ETHIOPIA_RESOURCES',
+      resourceType: 'ARTICLE',
+      status: 'PUBLISHED',
+      titleEn: 'Accessing Support Services in Ethiopia: What to Expect',
+      titleAm: 'በኢትዮጵያ የድጋፍ አገልግሎቶችን ማግኘት፡ ምን መጠበቅ እንዳለብዎ',
+      summaryEn: 'An overview of how One-Stop Centers, hospitals, police stations, and legal aid services work together to support survivors.',
+      summaryAm: 'የአንድ ማዕከል አገልግሎቶች፣ ሆስፒታሎች፣ ፖሊስ ጣቢያዎች እና የህግ ድጋፍ አገልግሎቶች ለተጎጂዎች ድጋፍ ለመስጠት እንዴት አብረው እንደሚሰሩ አጠቃላይ መግለጫ።',
+      contentEn: 'In Ethiopia, survivors can seek medical care, psychological support, and legal guidance without being required to bring evidence first. One-Stop Centers and hospitals prioritize health and safety. Always verify local service hours and procedures against current Ethiopian laws and official regional directories.',
+      contentAm: 'በኢትዮጵያ ተጎጂዎች መጀመሪያ ማስረጃ እንዲያቀርቡ ሳይገደዱ የህክምና እንክብካቤ፣ የስነ-ልቦና ድጋፍ እና የህግ ምክር ማግኘት ይችላሉ። የአንድ ማዕከል አገልግሎቶች እና ሆስፒታሎች ለጤና እና ለደህንነት ቅድሚያ ይሰጣሉ። ሁልጊዜ የአካባቢውን የአገልግሎት ሰዓት እና አሰራር ከወቅታዊ የኢትዮጵያ ህጎች እና ይፋዊ መመሪያዎች ጋር ያረጋግጡ።',
+      isMedicalOrLegalDisclaimer: true,
+      publishedAt: new Date(),
+    },
+  });
+
   console.log('Seed complete (invented demo data only).');
   console.log('Demo staff logins:');
   console.log('  osc.staff@safeher.demo / SafeHerDemo123!');
   console.log('  police.staff@safeher.demo / SafeHerDemo123!');
+  console.log('  admin@safeher.demo / SafeHerDemo123! (ADMIN)');
 }
 
 main()

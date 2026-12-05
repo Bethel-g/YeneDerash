@@ -17,7 +17,7 @@ A working prototype for the የኔ ደራሽ GBV reporting and referral demo pat
 ## What the demo covers
 
 - Survivor home page with language switch (English, አማርኛ, Afaan Oromo, ትግርኛ)
-- Quick exit button and safety note (browser history may remain)
+- Quick exit button
 - Emergency Help short form (urgent, optional GPS/text location)
 - 3-step anonymous report flow (What happened → Where → Review & send)
 - Random reference + private verification code (shown once)
@@ -25,6 +25,7 @@ A working prototype for the የኔ ደራሽ GBV reporting and referral demo pat
 - Staff sign-in (seeded demo accounts)
 - Staff referral dashboard (institution-only view)
 - Referral acknowledgment (records who and when)
+- Admin-managed safety education resources
 
 ## Prerequisites
 
@@ -70,6 +71,7 @@ Open http://localhost:3000
 
 - One-Stop Center: `osc.staff@safeher.demo` / `SafeHerDemo123!`
 - Police: `police.staff@safeher.demo` / `SafeHerDemo123!`
+- Education admin: `admin@safeher.demo` / `SafeHerDemo123!`
 
 ## Demo script
 

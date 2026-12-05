@@ -240,7 +240,10 @@ export default function StaffDashboardPage() {
           <NotificationBell count={unreadCount} href="#staff-notifications" label="Notifications" />
           <button type="button" className="btn btn-emergency" onClick={() => router.push("/staff/emergency")}>Emergency responses</button>
           {user?.role === "ADMIN" && (
-            <button type="button" className="btn btn-secondary" onClick={() => router.push("/staff/support")}>Support directory</button>
+            <>
+              <button type="button" className="btn btn-secondary" onClick={() => router.push("/staff/support")}>Support directory</button>
+              <button type="button" className="btn btn-secondary" onClick={() => router.push("/staff/education")}>Safety Education</button>
+            </>
           )}
           <button type="button" className="btn btn-secondary" onClick={logout}>Sign out</button>
         </div>
