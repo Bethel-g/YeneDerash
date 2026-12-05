@@ -1,6 +1,6 @@
-# Yene Derash (Prototype)
+# የኔ ደራሽ (Prototype)
 
-A working prototype for the Yene Derash GBV reporting and referral demo path:
+A working prototype for the የኔ ደራሽ GBV reporting and referral demo path:
 
 **report → receive → acknowledge → track**
 
@@ -68,15 +68,15 @@ Open http://localhost:3000
 
 ## Demo accounts (invented data)
 
-- One-Stop Center: `osc.staff@yenederash.demo` / `YeneDerashDemo123!`
-- Police: `police.staff@yenederash.demo` / `YeneDerashDemo123!`
+- One-Stop Center: `osc.staff@safeher.demo` / `SafeHerDemo123!`
+- Police: `police.staff@safeher.demo` / `SafeHerDemo123!`
 
 ## Demo script
 
 1. Open the home page and pick **English** or **አማርኛ**.
 2. Click **Report Violence** (or **Emergency Help**) and submit without an account.
 3. Save the reference and private code shown on the confirmation screen.
-4. Sign in as staff (`osc.staff@yenederash.demo`) and open the dashboard.
+4. Sign in as staff (`osc.staff@safeher.demo`) and open the dashboard.
 5. Acknowledge the referral.
 6. Go to **Track my report** and enter the reference + private code to see the updated status.
 

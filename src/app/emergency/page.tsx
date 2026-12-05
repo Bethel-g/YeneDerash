@@ -55,16 +55,21 @@ export default function EmergencyPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.message || "send_failed");
+      if (!res.ok || !data.ok) {
+        setError(data.message || t("send_failed"));
+        return;
+      }
       sessionStorage.setItem("yenederash_last_confirmation", JSON.stringify({
         reference: data.reference,
         verificationCode: data.verificationCode,
         createdAt: data.createdAt,
         reportType: "emergency",
+        referralId: data.referralId,
+        locationText,
       }));
       router.push("/confirmation");
-    } catch {
-      setError(t("send_failed"));
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : t("send_failed"));
     } finally {
       setLoading(false);
     }
@@ -72,10 +77,10 @@ export default function EmergencyPage() {
 
   return (
     <div className="max-w-[760px] space-y-4">
-      <Link href="/" className="btn btn-ghost pl-0 no-underline text-[#5F5968]">← {t("back")}</Link>
+      <Link href="/" className="btn btn-ghost pl-0 no-underline text-[#5B3B6B]">← {t("back")}</Link>
       <p className="text-sm font-bold uppercase tracking-wide text-emergency">{t("urgent")}</p>
       <h1 className="text-[32px] leading-tight font-bold text-ink">{t("emergency_title")}</h1>
-      <p className="text-base text-[#5F5968]">{t("emergency_lead")}</p>
+      <p className="text-base text-[#5B3B6B]">{t("emergency_lead")}</p>
 
       <div className="card p-5 sm:p-6 space-y-5">
         <div>
@@ -97,7 +102,7 @@ export default function EmergencyPage() {
             <button type="button" className="btn btn-secondary" onClick={getGps}>
               <span aria-hidden="true">📍</span>{t("use_my_location")}
             </button>
-            <span className="text-sm text-[#5F5968]" aria-live="polite">{gpsStatus}</span>
+            <span className="text-sm text-[#5B3B6B]" aria-live="polite">{gpsStatus}</span>
           </div>
         </div>
 

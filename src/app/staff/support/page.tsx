@@ -99,7 +99,7 @@ export default function StaffSupportDirectoryPage() {
       <div>
         <p className="text-sm font-bold uppercase tracking-wide text-primary">Administration</p>
         <h1 className="text-3xl font-bold text-ink">Support Directory</h1>
-        <p className="text-sm text-[#5F5968]">Add, verify, and remove support directory records. Changes are audited.</p>
+        <p className="text-sm text-[#5B3B6B]">Add, verify, and remove support directory records. Changes are audited.</p>
       </div>
       {error && <div className="rounded-card border border-emergency/20 bg-emergency-soft p-4 text-sm" role="alert">{error}</div>}
 
@@ -121,7 +121,7 @@ export default function StaffSupportDirectoryPage() {
         <h2 className="text-xl font-bold">Facilities</h2>
         {facilities.map((item) => (
           <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E1EA] py-3">
-            <div><p className="font-semibold">{item.name}</p><p className="text-sm text-[#5F5968]">{item.category} · {item.city || item.region || "Location pending"} · {item.verificationStatus}</p></div>
+            <div><p className="font-semibold">{item.name}</p><p className="text-sm text-[#5B3B6B]">{item.category} · {item.city || item.region || "Location pending"} · {item.verificationStatus}</p></div>
             <div className="flex gap-2">
               <button type="button" className="btn btn-secondary" onClick={() => editFacility(item)}>Edit</button>
               <button type="button" className="btn btn-secondary" onClick={() => removeFacility(item.id)}>Remove</button>
@@ -147,7 +147,7 @@ export default function StaffSupportDirectoryPage() {
         <h2 className="text-xl font-bold">Contacts</h2>
         {contacts.map((item) => (
           <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E1EA] py-3">
-            <div><p className="font-semibold">{item.name}</p><p className="text-sm text-[#5F5968]">{item.number} · {item.contactType} · {item.verificationStatus}</p></div>
+            <div><p className="font-semibold">{item.name}</p><p className="text-sm text-[#5B3B6B]">{item.number} · {item.contactType} · {item.verificationStatus}</p></div>
             <div className="flex gap-2">
               <button type="button" className="btn btn-secondary" onClick={() => editContact(item)}>Edit</button>
               <button type="button" className="btn btn-secondary" onClick={() => removeContact(item.id)}>Remove</button>

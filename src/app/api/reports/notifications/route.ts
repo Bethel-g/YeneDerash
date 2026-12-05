@@ -28,6 +28,13 @@ export async function POST(req: Request) {
         isRead: n.isRead,
         createdAt: n.createdAt.toISOString(),
       })),
+      referrals: report.referrals.map((referral) => ({
+        id: referral.id,
+        institutionName: referral.institution.name,
+        institutionType: referral.institution.type,
+        status: referral.status,
+        acknowledgedAt: referral.acknowledgedAt ? referral.acknowledgedAt.toISOString() : null,
+      })),
     });
   } catch (err) {
     console.error("reports/notifications error", err);

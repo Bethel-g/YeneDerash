@@ -21,9 +21,8 @@ export function AppHeader() {
             className="h-11 w-11 rounded-full object-contain"
             priority
           />
-          <span className="flex items-baseline gap-1">
-            <span className="text-xl font-bold text-ink">Yene</span>
-            <span className="text-xl font-bold text-primary">Derash</span>
+          <span className="text-xl font-bold bg-brand-gradient bg-clip-text text-transparent">
+            {t("app_name")}
           </span>
         </Link>
 

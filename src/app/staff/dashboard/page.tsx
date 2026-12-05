@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { NotificationBell } from "@/components/NotificationBell";
 
 type StaffUser = {
   id: string;
@@ -22,11 +23,29 @@ type Referral = {
     reference: string;
     reportType: string;
     isUrgent: boolean;
+    reportingType: string;
     violenceTypes: string[];
     description: string;
+    incidentDate: string | null;
+    incidentTime: string;
+    ongoingIncident: boolean;
     locationText: string;
+    region: string;
+    city: string;
+    zone: string;
+    woreda: string;
+    kebele: string;
     gpsLat: number | null;
     gpsLng: number | null;
+    survivorName: string;
+    survivorAge: number | null;
+    survivorPhone: string;
+    safeContact: string;
+    perpetratorRelationship: string;
+    perpetratorName: string;
+    perpetratorDetails: string;
+    supportRequired: string[];
+    evidence: { id: string; originalName: string; mimeType: string; size: number; createdAt: string }[];
     createdAt: string;
     language: string;
   };
@@ -48,11 +67,35 @@ const STATUS_LABELS: Record<string, string> = {
   DELIVERY_FAILED: "Delivery failed",
 };
 
+const REPORTING_LABELS: Record<string, string> = {
+  self: "Myself",
+  witness: "Witness",
+  "someone-else": "On behalf of someone else",
+  anonymous: "Anonymous",
+};
+
+const SUPPORT_LABELS: Record<string, string> = {
+  police: "Police",
+  medical: "Medical care",
+  legal: "Legal support",
+  shelter: "Shelter",
+  counseling: "Counselling",
+};
+
+function listValues(values: (string | number | null | undefined)[]): string {
+  return values.filter((value) => value !== null && value !== undefined && String(value).trim() !== "").join(" · ");
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 function statusClass(status: string) {
   if (status === "ACKNOWLEDGED" || status === "ACCEPTED" || status === "COMPLETED") return "bg-success-soft text-[#085D3A]";
   if (status === "DELIVERY_FAILED") return "bg-emergency-soft text-emergency";
   if (status === "UNDER_REVIEW" || status === "AWAITING_ACTION" || status === "PENDING_DELIVERY" || status === "DELIVERED") return "bg-warning-soft text-warning";
-  return "bg-[#F2F4F7] text-[#344054]";
+  return "bg-[#F2F4F7] text-[#3F3350]";
 }
 
 export default function StaffDashboardPage() {
@@ -66,7 +109,6 @@ export default function StaffDashboardPage() {
   const [openChat, setOpenChat] = useState<Record<string, boolean>>({});
   const [messages, setMessages] = useState<Record<string, MessageItem[]>>({});
   const [chatInputs, setChatInputs] = useState<Record<string, string>>({});
-  const [chatLoading, setChatLoading] = useState<string | null>(null);
   const [chatSending, setChatSending] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -102,15 +144,23 @@ export default function StaffDashboardPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    if (!user) return;
+    const interval = window.setInterval(() => {
+      void fetch("/api/staff/notifications", { cache: "no-store" })
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.ok) setNotifications(data.notifications || []);
+        })
+        .catch(() => undefined);
+    }, 10000);
+    return () => window.clearInterval(interval);
+  }, [user]);
+
   const loadMessages = async (referralId: string) => {
-    setChatLoading(referralId);
-    try {
-      const res = await fetch(`/api/staff/referrals/${referralId}/messages`, { cache: "no-store" });
-      const data = await res.json();
-      if (res.ok && data.ok) setMessages((p) => ({ ...p, [referralId]: data.messages || [] }));
-    } finally {
-      setChatLoading(null);
-    }
+    const res = await fetch(`/api/staff/referrals/${referralId}/messages`, { cache: "no-store" });
+    const data = await res.json();
+    if (res.ok && data.ok) setMessages((p) => ({ ...p, [referralId]: data.messages || [] }));
   };
 
   const toggleChat = async (referralId: string) => {
@@ -181,13 +231,14 @@ export default function StaffDashboardPage() {
           <p className="text-sm font-bold uppercase tracking-wide text-primary">Institution dashboard</p>
           <h1 className="text-[32px] leading-tight font-bold text-ink">Referrals</h1>
           {user && (
-            <p className="text-base text-[#5F5968] mt-1">
+            <p className="text-base text-[#5B3B6B] mt-1">
               Signed in as <span className="font-semibold text-ink">{user.name}</span> — {user.institution.name}
             </p>
           )}
         </div>
         <div className="flex gap-2">
-          <button type="button" className="btn btn-secondary" onClick={load}>Refresh</button>
+          <NotificationBell count={unreadCount} href="#staff-notifications" label="Notifications" />
+          <button type="button" className="btn btn-emergency" onClick={() => router.push("/staff/emergency")}>Emergency responses</button>
           {user?.role === "ADMIN" && (
             <button type="button" className="btn btn-secondary" onClick={() => router.push("/staff/support")}>Support directory</button>
           )}
@@ -201,22 +252,23 @@ export default function StaffDashboardPage() {
 
       {error && <div className="rounded-card border border-[#F2B8B5] bg-emergency-soft p-4 text-sm text-[#7A1F1A]" role="alert">{error}</div>}
 
-      <section className="card p-5 space-y-3">
+      <section id="staff-notifications" className="card p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-ink">Notifications {unreadCount > 0 ? <span className="ml-2 inline-flex rounded-full bg-emergency-soft px-2 py-0.5 text-xs font-bold text-emergency">{unreadCount} unread</span> : null}</h2>
+          <h2 className="text-lg font-semibold text-ink">Notifications</h2>
+          {unreadCount > 0 && <span className="inline-flex rounded-full bg-emergency-soft px-2 py-0.5 text-xs font-bold text-emergency">{unreadCount} unread</span>}
           {unreadCount > 0 && <button type="button" className="btn btn-secondary min-h-[40px] py-2" onClick={markNotificationsRead}>Mark all read</button>}
         </div>
         {notifications.length === 0 ? (
-          <p className="text-sm text-[#5F5968]">No notifications.</p>
+          <p className="text-sm text-[#5B3B6B]">No notifications.</p>
         ) : (
           <div className="space-y-2 max-h-[260px] overflow-auto pr-1">
             {notifications.slice(0, 10).map((n) => (
-              <div key={n.id} className={`rounded-card border p-3 ${n.isRead ? "border-border bg-[#FAFAF8]" : "border-[#E6D7F2] bg-primary-soft"}`}>
+              <div key={n.id} className={`rounded-card border p-3 ${n.isRead ? "border-border bg-[#FAFAF8]" : "border-[#7CE7E7] bg-primary-soft"}`}>
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-sm font-semibold text-ink">{n.title}</p>
-                  <span className="text-xs text-[#6B6573] whitespace-nowrap">{new Date(n.createdAt).toLocaleString()}</span>
+                  <span className="text-xs text-[#5B3B6B] whitespace-nowrap">{new Date(n.createdAt).toLocaleString()}</span>
                 </div>
-                <p className="text-sm text-[#5F5968] mt-1">{n.body}</p>
+                <p className="text-sm text-[#5B3B6B] mt-1">{n.body}</p>
               </div>
             ))}
           </div>
@@ -224,11 +276,11 @@ export default function StaffDashboardPage() {
       </section>
 
       {loading ? (
-        <div className="card p-6 text-[#5F5968]">Loading referrals...</div>
+        <div className="card p-6 text-[#5B3B6B]">Loading referrals...</div>
       ) : referrals.length === 0 ? (
         <div className="card p-8 text-center">
           <p className="text-lg font-semibold text-ink">No referrals yet</p>
-          <p className="text-[#5F5968] mt-1">When a survivor submits a report to your institution, it will appear here.</p>
+          <p className="text-[#5B3B6B] mt-1">When a survivor submits a report to your institution, it will appear here.</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -245,7 +297,7 @@ export default function StaffDashboardPage() {
                       {STATUS_LABELS[r.status] || r.status}
                     </span>
                   </div>
-                  <p className="text-sm text-[#5F5968]">
+                  <p className="text-sm text-[#5B3B6B]">
                     Submitted: {new Date(r.report.createdAt).toLocaleString()} · Type: {r.report.reportType === "EMERGENCY" ? "Emergency" : "Standard"} · Language: {r.report.language.toUpperCase()}
                   </p>
                 </div>
@@ -260,7 +312,7 @@ export default function StaffDashboardPage() {
                       {ackLoading === r.id ? "Acknowledging..." : "Acknowledge"}
                     </button>
                   ) : (
-                    <div className="text-sm text-[#5F5968] text-right">
+                    <div className="text-sm text-[#5B3B6B] text-right">
                       <p className="font-semibold text-[#085D3A]">Acknowledged</p>
                       <p>{r.acknowledgedBy || "Staff"}</p>
                       <p>{r.acknowledgedAt ? new Date(r.acknowledgedAt).toLocaleString() : ""}</p>
@@ -273,31 +325,71 @@ export default function StaffDashboardPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                <Field label="Reporting type" value={REPORTING_LABELS[r.report.reportingType] || r.report.reportingType} />
                 <Field label="What happened" value={r.report.violenceTypes.join(", ") || "Not sure"} />
-                <Field label="Location (optional)" value={r.report.locationText || "Not provided"} />
+                <Field label="Incident date and time" value={listValues([
+                  r.report.incidentDate ? new Date(r.report.incidentDate).toLocaleDateString() : "",
+                  r.report.incidentTime,
+                ]) || "Not provided"} />
+                <Field label="Ongoing incident" value={r.report.ongoingIncident ? "Yes" : "No"} />
+                <Field label="Location" value={listValues([
+                  r.report.kebele,
+                  r.report.woreda,
+                  r.report.zone,
+                  r.report.city,
+                  r.report.region,
+                ]) || r.report.locationText || "Not provided"} />
                 <Field label="GPS (optional)" value={r.report.gpsLat != null && r.report.gpsLng != null ? `${r.report.gpsLat.toFixed(5)}, ${r.report.gpsLng.toFixed(5)}` : "Not provided"} />
+                <Field label="Survivor information" value={listValues([
+                  r.report.survivorName,
+                  r.report.survivorAge != null ? `Age ${r.report.survivorAge}` : "",
+                  r.report.survivorPhone,
+                  r.report.safeContact,
+                ]) || "Not provided"} />
+                <Field label="Perpetrator information" value={listValues([
+                  r.report.perpetratorRelationship,
+                  r.report.perpetratorName,
+                  r.report.perpetratorDetails,
+                ]) || "Not provided"} />
+                <Field label="Support requested" value={r.report.supportRequired.map((item) => SUPPORT_LABELS[item] || item).join(", ") || "Not provided"} />
                 <Field label="Details (optional)" value={r.report.description || "No details provided"} />
               </div>
+
+              {r.report.evidence.length > 0 && (
+                <div className="rounded-control border border-border bg-[#F3FEFE] p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[#5B3B6B] mb-2">Evidence files</p>
+                  <ul className="space-y-1">
+                    {r.report.evidence.map((item) => (
+                      <li key={item.id} className="text-sm">
+                        <a
+                          href={`/api/staff/evidence/${item.id}`}
+                          className="text-primary underline break-all"
+                        >
+                          {item.originalName}
+                        </a>
+                        <span className="text-[#5B3B6B]"> ({formatBytes(item.size)})</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {openChat[r.id] && (
                 <div className="rounded-card border border-border bg-[#FBFAFC] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <h3 className="font-semibold text-ink">Secure case chat</h3>
-                    <button type="button" className="btn btn-secondary min-h-[40px] py-2" onClick={() => loadMessages(r.id)} disabled={chatLoading === r.id}>
-                      {chatLoading === r.id ? "Loading..." : "Refresh"}
-                    </button>
                   </div>
                   <div className="space-y-2 max-h-[300px] overflow-auto pr-1">
                     {(messages[r.id] || []).length === 0 ? (
-                      <p className="text-sm text-[#5F5968]">No messages yet.</p>
+                      <p className="text-sm text-[#5B3B6B]">No messages yet.</p>
                     ) : (messages[r.id] || []).map((m) => {
                       const mine = m.senderType === "STAFF";
                       return (
                         <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                          <div className={`max-w-[85%] rounded-card px-3 py-2 text-sm ${mine ? "bg-primary text-white" : m.senderType === "SYSTEM" ? "bg-[#F2F4F7] text-[#344054]" : "bg-white border border-border text-ink"}`}>
-                            <p className={`text-xs mb-1 ${mine ? "text-white/80" : "text-[#6B6573]"}`}>{m.senderName}</p>
+                          <div className={`max-w-[85%] rounded-card px-3 py-2 text-sm ${mine ? "bg-primary text-white" : m.senderType === "SYSTEM" ? "bg-[#F2F4F7] text-[#3F3350]" : "bg-white border border-border text-ink"}`}>
+                            <p className={`text-xs mb-1 ${mine ? "text-white/80" : "text-[#5B3B6B]"}`}>{m.senderName}</p>
                             <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                            <p className={`text-[11px] mt-1 ${mine ? "text-white/70" : "text-[#6B6573]"}`}>{new Date(m.createdAt).toLocaleString()}</p>
+                            <p className={`text-[11px] mt-1 ${mine ? "text-white/70" : "text-[#5B3B6B]"}`}>{new Date(m.createdAt).toLocaleString()}</p>
                           </div>
                         </div>
                       );
@@ -328,7 +420,7 @@ export default function StaffDashboardPage() {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-control border border-[#ECEAEF] bg-[#FAFAF8] p-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[#6B6573] mb-1">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-[#5B3B6B] mb-1">{label}</p>
       <p className="text-sm text-ink whitespace-pre-wrap break-words">{value}</p>
     </div>
   );

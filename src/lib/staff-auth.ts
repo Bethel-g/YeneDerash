@@ -13,7 +13,11 @@ type SessionPayload = {
 };
 
 function getSecret(): string {
-  return process.env.STAFF_SESSION_SECRET || "dev-insecure-secret-change-me";
+  const secret = process.env.STAFF_SESSION_SECRET;
+  if (!secret && process.env.NODE_ENV === "production") {
+    throw new Error("STAFF_SESSION_SECRET must be configured.");
+  }
+  return secret || "dev-insecure-secret-change-me";
 }
 
 function sign(value: string): string {

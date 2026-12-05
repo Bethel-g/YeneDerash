@@ -50,7 +50,7 @@ function verificationClass(status: Facility["verificationStatus"]) {
   if (status === "VERIFIED") return "bg-success-soft text-success";
   if (status === "NEEDS_UPDATING") return "bg-warning-soft text-warning";
   if (status === "REJECTED") return "bg-emergency-soft text-emergency";
-  return "bg-[#F2F4F7] text-[#344054]";
+  return "bg-[#F2F4F7] text-[#3F3350]";
 }
 
 export default function SupportPage() {
@@ -137,7 +137,7 @@ export default function SupportPage() {
       <header className="space-y-3">
         <p className="text-sm font-bold uppercase tracking-wide text-primary">{t("get_support")}</p>
         <h1 className="text-3xl sm:text-[36px] leading-tight font-bold text-ink">{t("get_support")}</h1>
-        <p className="max-w-2xl text-[#5F5968]">{t("get_support_lead")}</p>
+        <p className="max-w-2xl text-[#5B3B6B]">{t("get_support_lead")}</p>
         <div className="rounded-card border border-success/20 bg-success-soft p-4 text-sm" role="note">
           <strong>{t("privacy")}: </strong>{t("support_privacy")}
         </div>
@@ -147,7 +147,7 @@ export default function SupportPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 id="location-heading" className="text-lg font-semibold text-ink">{t("search_location")}</h2>
-            <p className="text-sm text-[#5F5968]">{t("location_permission_hint")}</p>
+            <p className="text-sm text-[#5B3B6B]">{t("location_permission_hint")}</p>
           </div>
           <button type="button" className="btn btn-secondary" onClick={useLocation} disabled={locationState === "loading"}>
             {locationState === "loading" ? t("getting_location") : t("use_my_location")}
@@ -189,7 +189,7 @@ export default function SupportPage() {
       <section id="immediate" className="space-y-4" aria-labelledby="immediate-heading">
         <div className="rounded-card border border-emergency/20 bg-emergency-soft p-5">
           <h2 id="immediate-heading" className="text-2xl font-bold text-emergency">Get Immediate Support – Call and USSD Services</h2>
-          <p className="mt-1 text-sm text-[#5F5968]">Listed codes and numbers are pending verification. Call only services you know are confirmed and safe for you.</p>
+          <p className="mt-1 text-sm text-[#5B3B6B]">Listed codes and numbers are pending verification. Call only services you know are confirmed and safe for you.</p>
         </div>
         {loading ? <DirectorySkeleton /> : contacts.length === 0 ? (
           <EmptyState />
@@ -202,11 +202,11 @@ export default function SupportPage() {
                   {contact.isDemo && <span className="rounded-full bg-warning-soft px-2 py-1 text-xs font-bold text-warning">Demo</span>}
                 </div>
                 <p className="mt-3 text-2xl font-bold text-primary" aria-label={`Number ${contact.number}`}>{contact.number}</p>
-                <p className="mt-2 text-sm text-[#5F5968]">{contact.description || "Service description pending verification."}</p>
+                <p className="mt-2 text-sm text-[#5B3B6B]">{contact.description || "Service description pending verification."}</p>
                 <span className={`mt-3 inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${verificationClass(contact.verificationStatus as Facility["verificationStatus"])}`}>
                   {verificationLabels[contact.verificationStatus as Facility["verificationStatus"]]}
                 </span>
-                {contact.verificationStatus !== "VERIFIED" && <p className="mt-2 text-xs text-[#66606F]">Verification status pending. Do not assume this is callable or active.</p>}
+                {contact.verificationStatus !== "VERIFIED" && <p className="mt-2 text-xs text-[#5B3B6B]">Verification status pending. Do not assume this is callable or active.</p>}
                 <div className="mt-4 flex flex-wrap gap-2">
                   {contact.isCallable && contact.verificationStatus === "VERIFIED" && (
                     <a className="btn btn-emergency no-underline" href={`tel:${contact.number.replace(/[^+\d]/g, "")}`}>Call Now</a>
@@ -234,7 +234,7 @@ function EmptyState() {
   return (
     <div className="card p-8 text-center">
       <p className="font-semibold text-ink">No facilities found</p>
-      <p className="mt-1 text-sm text-[#5F5968]">Try another city or region. Support services may not have verified listings here yet.</p>
+      <p className="mt-1 text-sm text-[#5B3B6B]">Try another city or region. Support services may not have verified listings here yet.</p>
     </div>
   );
 }
@@ -252,11 +252,11 @@ function FacilityCard({ item, expanded, onToggle, directionsUrl }: { item: Facil
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-lg font-bold text-ink">{item.name}</h3>
-          {item.nameAm && <p className="text-sm text-[#5F5968]">{item.nameAm}</p>}
+          {item.nameAm && <p className="text-sm text-[#5B3B6B]">{item.nameAm}</p>}
         </div>
         {item.isDemo && <span className="rounded-full bg-warning-soft px-2 py-1 text-xs font-bold text-warning">Demo data</span>}
       </div>
-      <div className="mt-3 space-y-2 text-sm text-[#5F5968]">
+      <div className="mt-3 space-y-2 text-sm text-[#5B3B6B]">
         {item.address && <p>{item.address}</p>}
         {item.city && <p>{[item.area, item.city, item.region].filter(Boolean).join(", ")}</p>}
         {item.distanceKm !== null && <p className="font-medium text-ink">{item.distanceKm < 1 ? "< 1 km away" : `${item.distanceKm.toFixed(1)} km away`}</p>}
@@ -269,7 +269,7 @@ function FacilityCard({ item, expanded, onToggle, directionsUrl }: { item: Facil
       </div>
       {expanded && (
         <div className="mt-4 border-t border-[#E5E1EA] pt-4 text-sm">
-          {item.description && <p className="text-[#5F5968]">{item.description}</p>}
+          {item.description && <p className="text-[#5B3B6B]">{item.description}</p>}
           <dl className="mt-3 grid gap-2">
             {item.phone && <div><dt className="font-semibold">Contact</dt><dd>{item.phone}</dd></div>}
             {item.operatingHours && <div><dt className="font-semibold">Operating hours</dt><dd>{item.operatingHours}</dd></div>}
@@ -277,7 +277,7 @@ function FacilityCard({ item, expanded, onToggle, directionsUrl }: { item: Facil
           {item.category !== "POLICE" && (
             <div className="mt-3">
               <p className="font-semibold">Service availability</p>
-              <ul className="mt-1 list-disc pl-5 text-[#5F5968]">
+              <ul className="mt-1 list-disc pl-5 text-[#5B3B6B]">
                 {["Medical assistance","Psychological counseling","Legal assistance","Police support","Survivor referral","Emergency assistance"].map((service) => (
                   <li key={service}>{service}: <strong>{serviceStatus(service)}</strong></li>
                 ))}

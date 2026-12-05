@@ -37,10 +37,10 @@ export default function StaffLoginPage() {
 
   return (
     <div className="max-w-[520px] mx-auto space-y-4">
-      <Link href="/" className="btn btn-ghost pl-0 no-underline text-[#5F5968]">← Back</Link>
+      <Link href="/" className="btn btn-ghost pl-0 no-underline text-[#5B3B6B]">← Back</Link>
       <p className="text-sm font-bold uppercase tracking-wide text-primary">Staff access</p>
       <h1 className="text-[32px] leading-tight font-bold text-ink">Staff sign-in</h1>
-      <p className="text-base text-[#5F5968]">Prototype sign-in for verified institution staff. Use the demo accounts from the README.</p>
+      <p className="text-base text-[#5B3B6B]">Prototype sign-in for verified institution staff. Use the demo accounts from the README.</p>
 
       <form onSubmit={submit} className="card p-5 sm:p-6 space-y-4">
         <div>
@@ -59,8 +59,8 @@ export default function StaffLoginPage() {
 
       <div className="rounded-card border border-[#C9DEEC] bg-info-soft p-4 text-sm text-ink">
         <p className="font-semibold mb-1">Demo accounts (invented data)</p>
-        <p>One-Stop Center: <span className="font-mono">osc.staff@yenederash.demo</span> / <span className="font-mono">YeneDerashDemo123!</span></p>
-        <p>Police: <span className="font-mono">police.staff@yenederash.demo</span> / <span className="font-mono">YeneDerashDemo123!</span></p>
+        <p>One-Stop Center: <span className="font-mono">osc.staff@safeher.demo</span> / <span className="font-mono">SafeHerDemo123!</span></p>
+        <p>Police: <span className="font-mono">police.staff@safeher.demo</span> / <span className="font-mono">SafeHerDemo123!</span></p>
       </div>
     </div>
   );

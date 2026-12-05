@@ -6,9 +6,14 @@ const config: Config = {
     extend: {
       colors: {
         primary: {
-          DEFAULT: "#5B2A86",
-          dark: "#4A2270",
-          soft: "#F3EEF8",
+          DEFAULT: "#6E3485",
+          dark: "#4A0A63",
+          soft: "#A2FAFA",
+        },
+        accent: {
+          DEFAULT: "#A2FAFA",
+          dark: "#7CE7E7",
+          soft: "#EAFEFE",
         },
         emergency: {
           DEFAULT: "#B42318",
@@ -27,8 +32,8 @@ const config: Config = {
           DEFAULT: "#175CD3",
           soft: "#EFF8FF",
         },
-        ink: "#1F1B24",
-        page: "#FAF8FC",
+        ink: "#4A0A63",
+        page: "#F5FEFE",
         surface: "#FFFFFF",
         control: "#82778F",
         border: "#D8D2DE",
@@ -46,6 +51,10 @@ const config: Config = {
       },
       boxShadow: {
         card: "0 1px 2px rgba(31,27,36,0.04), 0 6px 16px rgba(31,27,36,0.04)",
+      },
+      backgroundImage: {
+        "brand-gradient": "linear-gradient(135deg, #4A0A63 0%, #6E3485 100%)",
+        "brand-gradient-hover": "linear-gradient(135deg, #3D0852 0%, #5C2B70 100%)",
       },
     },
   },

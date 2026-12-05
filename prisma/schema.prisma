@@ -52,16 +52,46 @@ enum NotificationChannel {
   EMAIL
 }
 
+enum EmergencyResponseStatus {
+  RECEIVED
+  ASSIGNED
+  EN_ROUTE
+  ARRIVED
+  IN_PROGRESS
+  CLOSED
+  CANCELLED
+}
+
+enum EmergencyAssignmentStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum TrackingParty {
+  SURVIVOR
+  RESPONDER
+}
+
+enum TrackingDestinationType {
+  SURVIVOR_LOCATION
+  SAFE_STATION
+  OTHER_SAFE_PLACE
+}
+
 model Institution {
-  id        String          @id @default(cuid())
-  name      String
-  type      InstitutionType
-  verified  Boolean         @default(true)
-  active    Boolean         @default(true)
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
-  referrals Referral[]
-  staff     StaffUser[]
+  id                 String              @id @default(cuid())
+  name               String
+  type               InstitutionType
+  verified           Boolean             @default(true)
+  active             Boolean             @default(true)
+  latitude           Float?
+  longitude          Float?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  referrals          Referral[]
+  staff              StaffUser[]
+  emergencyResponses EmergencyResponse[]
 }
 
 model StaffUser {
@@ -79,6 +109,7 @@ model StaffUser {
   assignedReferrals     Referral[] @relation("AssignedTo")
   sentMessages          CaseMessage[]
   notifications         Notification[]
+  emergencyAssignments  EmergencyAssignment[]
 }
 
 enum ConversationStatus {
@@ -100,11 +131,28 @@ model Report {
   language             String     @default("en")
   isUrgent             Boolean    @default(false)
   reportType           ReportType @default(STANDARD)
+  reportingType        String     @default("self")
   violenceTypes        String[]
   description          String     @default("")
+  incidentDate         DateTime?
+  incidentTime         String     @default("")
+  ongoingIncident      Boolean    @default(false)
   locationText         String     @default("")
+  region               String     @default("")
+  city                 String     @default("")
+  zone                 String     @default("")
+  woreda               String     @default("")
+  kebele               String     @default("")
   gpsLat               Float?
   gpsLng               Float?
+  survivorName         String     @default("")
+  survivorAge          Int?
+  survivorPhone        String     @default("")
+  safeContact          String     @default("")
+  perpetratorRelationship String  @default("")
+  perpetratorName      String     @default("")
+  perpetratorDetails   String     @default("")
+  supportRequired      String[]
   // Never required: name, phone, exact address, evidence, perpetrator details.
   // Safe notification preferences (survivor-controlled). No SMS/email sent unless explicitly opted in.
   notificationsEnabled Boolean    @default(true)
@@ -118,6 +166,22 @@ model Report {
   referrals            Referral[]
   auditLogs            AuditLog[]
   notifications        Notification[]
+  evidence             ReportEvidence[]
+  emergencyResponses   EmergencyResponse[]
+  trackingSessions     TrackingSession[]
+}
+
+model ReportEvidence {
+  id           String   @id @default(cuid())
+  reportId     String
+  report       Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  originalName String
+  mimeType     String
+  size         Int
+  storageKey   String
+  createdAt    DateTime @default(now())
+
+  @@index([reportId])
 }
 
 model Referral {
@@ -138,6 +202,8 @@ model Referral {
   updatedAt          DateTime           @updatedAt
   messages           CaseMessage[]
   notifications      Notification[]
+  emergencyResponse  EmergencyResponse?
+  trackingSessions   TrackingSession[]
 
   @@index([institutionId, status])
   @@index([reportId])
@@ -194,6 +260,119 @@ model AuditLog {
 
   @@index([reportId])
   @@index([createdAt])
+}
+
+model EmergencyResponse {
+  id               String                   @id @default(cuid())
+  reportId         String
+  report           Report                   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  referralId       String                   @unique
+  referral         Referral                 @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  institutionId    String
+  institution      Institution              @relation(fields: [institutionId], references: [id])
+  status           EmergencyResponseStatus  @default(RECEIVED)
+  delayNotifiedAt  DateTime?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  assignments      EmergencyAssignment[]
+  statusHistory    EmergencyStatusEvent[]
+  trackingSession  TrackingSession?
+
+  @@index([institutionId, status])
+  @@index([reportId])
+}
+
+model EmergencyAssignment {
+  id          String                    @id @default(cuid())
+  responseId  String
+  response    EmergencyResponse         @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  staffId     String
+  staff       StaffUser                 @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  status      EmergencyAssignmentStatus @default(PENDING)
+  note        String                    @default("")
+  createdAt   DateTime                  @default(now())
+  respondedAt DateTime?
+
+  @@unique([responseId, staffId])
+  @@index([staffId, status])
+}
+
+model EmergencyStatusEvent {
+  id         String                  @id @default(cuid())
+  responseId String
+  response   EmergencyResponse       @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  status     EmergencyResponseStatus
+  note       String                  @default("")
+  actorType  String                  @default("SYSTEM")
+  actorId    String?
+  createdAt  DateTime                @default(now())
+
+  @@index([responseId, createdAt])
+}
+
+model TrackingSession {
+  id                        String                    @id @default(cuid())
+  responseId                String                    @unique
+  response                  EmergencyResponse         @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  reportId                  String
+  report                    Report                    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  referralId                String
+  referral                  Referral                  @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  survivorConsentAt         DateTime?
+  survivorSharingStoppedAt  DateTime?
+  survivorStopReason        String                    @default("")
+  responderSharingStartedAt DateTime?
+  responderSharingStoppedAt DateTime?
+  expiresAt                 DateTime
+  retentionUntil            DateTime
+  destinationType           TrackingDestinationType   @default(SURVIVOR_LOCATION)
+  destinationLabel          String                    @default("")
+  // AES-256-GCM encrypted JSON { lat, lng }. Never returned raw to unauthorized clients.
+  destinationEncrypted      String                    @default("")
+  destinationSetBy          String                    @default("")
+  destinationApprovedAt     DateTime?
+  lastSurvivorAt            DateTime?
+  lastResponderAt           DateTime?
+  createdAt                 DateTime                  @default(now())
+  updatedAt                 DateTime                  @updatedAt
+  locations                 TrackingLocation[]
+  accessLogs                LocationAccessLog[]
+
+  @@index([reportId])
+  @@index([referralId])
+  @@index([expiresAt])
+}
+
+model TrackingLocation {
+  id               String          @id @default(cuid())
+  sessionId        String
+  session          TrackingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  party            TrackingParty
+  // AES-256-GCM encrypted JSON { lat, lng }. The current point is overwritten in place;
+  // continuous GPS history is not retained by default.
+  encryptedPayload String
+  accuracy         Float?
+  heading          Float?
+  speed            Float?
+  capturedAt       DateTime
+  receivedAt       DateTime        @default(now())
+
+  @@unique([sessionId, party])
+  @@index([sessionId])
+}
+
+model LocationAccessLog {
+  id         String          @id @default(cuid())
+  sessionId  String
+  session    TrackingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  actorType  String
+  actorId    String?
+  action     String
+  // No precise coordinates are stored in audit details.
+  details    String          @default("")
+  createdAt  DateTime        @default(now())
+
+  @@index([sessionId, createdAt])
 }
 
 enum SupportFacilityCategory {

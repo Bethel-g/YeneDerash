@@ -1,35 +1,29 @@
 import type { Metadata } from "next";
-import { Noto_Sans, Noto_Sans_Ethiopic } from "next/font/google";
+import "@fontsource/noto-sans/400.css";
+import "@fontsource/noto-sans/500.css";
+import "@fontsource/noto-sans/600.css";
+import "@fontsource/noto-sans/700.css";
+import "@fontsource/noto-sans-ethiopic/400.css";
+import "@fontsource/noto-sans-ethiopic/500.css";
+import "@fontsource/noto-sans-ethiopic/600.css";
+import "@fontsource/noto-sans-ethiopic/700.css";
+import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { AppHeader } from "@/components/AppHeader";
 import { AppFooter } from "@/components/AppFooter";
 import { SkipLink } from "@/components/SkipLink";
 
-const notoSans = Noto_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-sans",
-  display: "swap",
-});
-
-const notoEthiopic = Noto_Sans_Ethiopic({
-  subsets: ["ethiopic"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-ethiopic",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "Yene Derash (Prototype)",
+  title: "የኔ ደራሽ",
   description:
-    "Yene Derash prototype. Private GBV reporting and referral demo. Uses invented data only.",
+    "የኔ ደራሽ. Private GBV reporting and referral. Report safely and get support.",
   robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${notoSans.variable} ${notoEthiopic.variable}`}>
+    <html lang="en">
       <body className="font-sans min-h-screen">
         <LanguageProvider>
           <SkipLink />

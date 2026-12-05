@@ -19,6 +19,9 @@ npm-debug.log*
 # prisma
 /prisma/dev.db
 
+# private uploaded evidence
+/storage/
+
 # typescript
 *.tsbuildinfo
 tsconfig.tsbuildinfo

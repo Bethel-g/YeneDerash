@@ -45,18 +45,19 @@ export async function POST(
         },
       });
 
-      // Notify survivor (visible in tracking). No sensitive staff details beyond institution name.
-      await tx.notification.create({
-        data: {
-          audience: "SURVIVOR",
-          channel: "IN_APP",
-          type: "REFERRAL_ACKNOWLEDGED",
-          title: "Report acknowledged",
-          body: `${referral.institution.name} has acknowledged your report.`,
-          reportId: referral.reportId,
-          referralId: referral.id,
-        },
-      });
+      if (referral.report.notificationsEnabled) {
+        await tx.notification.create({
+          data: {
+            audience: "SURVIVOR",
+            channel: "IN_APP",
+            type: "REFERRAL_ACKNOWLEDGED",
+            title: "Report acknowledged",
+            body: `${referral.institution.name} has acknowledged your report.`,
+            reportId: referral.reportId,
+            referralId: referral.id,
+          },
+        });
+      }
 
       await tx.caseMessage.create({
         data: {

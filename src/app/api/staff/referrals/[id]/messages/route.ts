@@ -39,7 +39,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const text = String(body?.body || "").trim().slice(0, 2000);
   if (!text) return NextResponse.json({ ok: false, message: "Message is required." }, { status: 400 });
 
-  const referral = await prisma.referral.findUnique({ where: { id: params.id }, include: { institution: true } });
+  const referral = await prisma.referral.findUnique({
+    where: { id: params.id },
+    include: { institution: true, report: { select: { notificationsEnabled: true } } },
+  });
   if (!referral || referral.institutionId !== session.user.institutionId) {
     return NextResponse.json({ ok: false, message: "Not found." }, { status: 404 });
   }
@@ -49,7 +52,16 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     if (!referral.assignedStaffId) {
       await tx.referral.update({
         where: { id: referral.id },
-        data: { assignedStaffId: session.user.id, assignedAt: new Date() },
+        data: {
+          assignedStaffId: session.user.id,
+          assignedAt: new Date(),
+          conversationStatus: "WAITING_FOR_SURVIVOR",
+        },
+      });
+    } else {
+      await tx.referral.update({
+        where: { id: referral.id },
+        data: { conversationStatus: "WAITING_FOR_SURVIVOR" },
       });
     }
 
@@ -63,18 +75,20 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       },
     });
 
-    // Notify survivor (no sensitive report details)
-    await tx.notification.create({
-      data: {
-        audience: "SURVIVOR",
-        channel: "IN_APP",
-        type: "NEW_MESSAGE",
-        title: "New message",
-        body: `${referral.institution.name} sent you a message. Open tracking to read it.`,
-        reportId: referral.reportId,
-        referralId: referral.id,
-      },
-    });
+    // Notify survivor only when they have enabled in-app notifications.
+    if (referral.report.notificationsEnabled) {
+      await tx.notification.create({
+        data: {
+          audience: "SURVIVOR",
+          channel: "IN_APP",
+          type: "NEW_MESSAGE",
+          title: "New message",
+          body: `${referral.institution.name} sent you a message. Open tracking to read it.`,
+          reportId: referral.reportId,
+          referralId: referral.id,
+        },
+      });
+    }
 
     await tx.auditLog.create({
       data: {

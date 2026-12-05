@@ -3,8 +3,36 @@ const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
 
+async function upsertDemoStaff({ email, legacyEmail, name, institutionId, passwordHash }) {
+  const [existing, legacy] = await Promise.all([
+    prisma.staffUser.findUnique({ where: { email } }),
+    prisma.staffUser.findUnique({ where: { email: legacyEmail } }),
+  ]);
+  const data = { name, institutionId, passwordHash, role: 'STAFF', active: true };
+
+  if (legacy && !existing) {
+    await prisma.staffUser.update({
+      where: { id: legacy.id },
+      data: { ...data, email },
+    });
+    return;
+  }
+
+  await prisma.staffUser.upsert({
+    where: { email },
+    update: data,
+    create: { ...data, email },
+  });
+  if (legacy && existing && legacy.id !== existing.id) {
+    await prisma.staffUser.update({
+      where: { id: legacy.id },
+      data: { active: false },
+    });
+  }
+}
+
 async function main() {
-  const passwordHash = await bcrypt.hash('YeneDerashDemo123!', 10);
+  const passwordHash = await bcrypt.hash('SafeHerDemo123!', 10);
 
   const osc = await prisma.institution.upsert({
     where: { id: 'inst_osc_adama_demo' },
@@ -18,16 +46,19 @@ async function main() {
     create: { id: 'inst_police_adama_demo', name: 'Adama Police Station (Demo)', type: 'POLICE', verified: true, active: true },
   });
 
-  await prisma.staffUser.upsert({
-    where: { email: 'osc.staff@yenederash.demo' },
-    update: { name: 'Hanna Bekele (Demo OSC Staff)', institutionId: osc.id, passwordHash, role: 'STAFF', active: true },
-    create: { name: 'Hanna Bekele (Demo OSC Staff)', email: 'osc.staff@yenederash.demo', institutionId: osc.id, passwordHash, role: 'STAFF', active: true },
+  await upsertDemoStaff({
+    email: 'osc.staff@safeher.demo',
+    legacyEmail: 'osc.staff@yenederash.demo',
+    name: 'Hanna Bekele (Demo OSC Staff)',
+    institutionId: osc.id,
+    passwordHash,
   });
-
-  await prisma.staffUser.upsert({
-    where: { email: 'police.staff@yenederash.demo' },
-    update: { name: 'Samuel Tadesse (Demo Police Staff)', institutionId: police.id, passwordHash, role: 'STAFF', active: true },
-    create: { name: 'Samuel Tadesse (Demo Police Staff)', email: 'police.staff@yenederash.demo', institutionId: police.id, passwordHash, role: 'STAFF', active: true },
+  await upsertDemoStaff({
+    email: 'police.staff@safeher.demo',
+    legacyEmail: 'police.staff@yenederash.demo',
+    name: 'Samuel Tadesse (Demo Police Staff)',
+    institutionId: police.id,
+    passwordHash,
   });
 
   const proposedHospitals = [
@@ -68,8 +99,8 @@ async function main() {
 
   console.log('Seed complete (invented demo data only).');
   console.log('Demo staff logins:');
-  console.log('  osc.staff@yenederash.demo / YeneDerashDemo123!');
-  console.log('  police.staff@yenederash.demo / YeneDerashDemo123!');
+  console.log('  osc.staff@safeher.demo / SafeHerDemo123!');
+  console.log('  police.staff@safeher.demo / SafeHerDemo123!');
 }
 
 main()
