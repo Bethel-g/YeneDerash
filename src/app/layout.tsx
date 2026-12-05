@@ -21,9 +21,9 @@ const notoEthiopic = Noto_Sans_Ethiopic({
 });
 
 export const metadata: Metadata = {
-  title: "SafeHer Ethiopia (Prototype)",
+  title: "Yene Derash (Prototype)",
   description:
-    "SafeHer Ethiopia prototype. Private GBV reporting and referral demo. Uses invented data only.",
+    "Yene Derash prototype. Private GBV reporting and referral demo. Uses invented data only.",
   robots: { index: false, follow: false },
 };
 

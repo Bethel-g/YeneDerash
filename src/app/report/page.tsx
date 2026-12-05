@@ -113,7 +113,7 @@ export default function ReportPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.message || "send_failed");
-      sessionStorage.setItem("safeher_last_confirmation", JSON.stringify({
+      sessionStorage.setItem("yenederash_last_confirmation", JSON.stringify({
         reference: data.reference,
         verificationCode: data.verificationCode,
         createdAt: data.createdAt,
@@ -208,10 +208,16 @@ export default function ReportPage() {
             </div>
             <p className="field-hint">{t("gps_hint")}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" className="btn btn-secondary" onClick={getGps}>
+              <button type="button" className="btn btn-primary" onClick={getGps}>
                 <span aria-hidden="true">📍</span>{t("use_my_location")}
               </button>
-              <span className="text-sm text-[#5F5968]" aria-live="polite">{gpsStatus}</span>
+              {gpsLat != null && gpsLng != null ? (
+                <span className="text-sm text-[#2F6B4F] font-medium" aria-live="polite">
+                  {t("location_added")} ({gpsLat.toFixed(4)}, {gpsLng.toFixed(4)})
+                </span>
+              ) : (
+                <span className="text-sm text-[#5F5968]" aria-live="polite">{gpsStatus}</span>
+              )}
             </div>
           </div>
 

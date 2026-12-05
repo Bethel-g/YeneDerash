@@ -56,7 +56,7 @@ export default function EmergencyPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.message || "send_failed");
-      sessionStorage.setItem("safeher_last_confirmation", JSON.stringify({
+      sessionStorage.setItem("yenederash_last_confirmation", JSON.stringify({
         reference: data.reference,
         verificationCode: data.verificationCode,
         createdAt: data.createdAt,

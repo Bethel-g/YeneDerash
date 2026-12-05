@@ -1,21 +1,21 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: safeher-db
+    container_name: yenederash-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: safeher
-      POSTGRES_PASSWORD: safeher_dev_password
-      POSTGRES_DB: safeher
+      POSTGRES_USER: yenederash
+      POSTGRES_PASSWORD: yenederash_dev_password
+      POSTGRES_DB: yenederash
     ports:
       - "5433:5432"
     volumes:
-      - safeher_pgdata:/var/lib/postgresql/data
+      - yenederash_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U safeher -d safeher"]
+      test: ["CMD-SHELL", "pg_isready -U yenederash -d yenederash"]
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  safeher_pgdata:
+  yenederash_pgdata:

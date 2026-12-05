@@ -28,6 +28,9 @@ export function AppHeader() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <Link href="/staff/login" className="btn btn-secondary no-underline py-2 min-h-[44px]">
+            {t("staff_sign_in")}
+          </Link>
           <select
             id="lang-select"
             className="input min-w-[140px] w-auto py-2"

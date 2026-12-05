@@ -195,3 +195,96 @@ model AuditLog {
   @@index([reportId])
   @@index([createdAt])
 }
+
+enum SupportFacilityCategory {
+  POLICE
+  ONE_STOP_CENTER
+  HOSPITAL
+  LEGAL
+  MEDICAL
+  OTHER
+}
+
+enum SupportVerificationStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  REJECTED
+  NEEDS_UPDATING
+}
+
+enum SupportServiceAvailability {
+  AVAILABLE
+  NOT_AVAILABLE
+  NOT_VERIFIED
+}
+
+enum SupportContactType {
+  PHONE
+  USSD
+  OTHER
+}
+
+model SupportFacility {
+  id                 String                    @id @default(cuid())
+  name               String
+  nameAm             String                    @default("")
+  nameOm             String                    @default("")
+  nameTi             String                    @default("")
+  category           SupportFacilityCategory
+  description        String                    @default("")
+  region             String                    @default("")
+  city               String                    @default("")
+  area               String                    @default("")
+  address            String                    @default("")
+  latitude           Float?
+  longitude          Float?
+  phone              String                    @default("")
+  phoneCallable      Boolean                   @default(false)
+  operatingHours     String                    @default("")
+  verificationStatus SupportVerificationStatus @default(PENDING_VERIFICATION)
+  verificationSource String                    @default("")
+  verifiedAt         DateTime?
+  verifiedByStaffId  String?
+  isDemo             Boolean                   @default(false)
+  active             Boolean                   @default(true)
+  services           Json                      @default("[]")
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+
+  @@index([category, active])
+  @@index([city, region])
+}
+
+model SupportContact {
+  id                 String                    @id @default(cuid())
+  name               String
+  nameAm             String                    @default("")
+  nameOm             String                    @default("")
+  nameTi             String                    @default("")
+  category           String                    @default("OTHER")
+  description        String                    @default("")
+  number             String
+  contactType        SupportContactType        @default(PHONE)
+  isCallable         Boolean                   @default(false)
+  verificationStatus SupportVerificationStatus @default(PENDING_VERIFICATION)
+  verificationSource String                    @default("")
+  verifiedAt         DateTime?
+  verifiedByStaffId  String?
+  isDemo             Boolean                   @default(false)
+  active             Boolean                   @default(true)
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+}
+
+model SupportDirectoryAudit {
+  id          String   @id @default(cuid())
+  entityType  String
+  entityId    String
+  actorId     String?
+  action      String
+  details     String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

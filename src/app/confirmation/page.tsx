@@ -17,7 +17,7 @@ export default function ConfirmationPage() {
   const [copied, setCopied] = useState<string>("");
 
   useEffect(() => {
-    const raw = sessionStorage.getItem("safeher_last_confirmation");
+    const raw = sessionStorage.getItem("yenederash_last_confirmation");
     if (raw) {
       try {
         setData(JSON.parse(raw));
@@ -83,7 +83,7 @@ export default function ConfirmationPage() {
             onClick={() => {
               // Store ref for convenience only (not the code). User must enter code.
               // Reference is not placed in the URL to avoid leaking identifiers in history/logs.
-              sessionStorage.setItem("safeher_track_ref", data.reference);
+              sessionStorage.setItem("yenederash_track_ref", data.reference);
             }}
           >
             {t("track_this_report")}

@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 
-const COOKIE_NAME = "safeher_staff_session";
+const COOKIE_NAME = "yenederash_staff_session";
 const MAX_AGE_SECONDS = 60 * 60 * 8; // 8 hours
 
 type SessionPayload = {

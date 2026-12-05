@@ -15,7 +15,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("safeher_lang") as Lang | null;
+    const saved = window.localStorage.getItem("yenederash_lang") as Lang | null;
     if (saved && ["en", "am", "om", "ti"].includes(saved)) {
       setLangState(saved);
       document.documentElement.lang = saved;
@@ -24,7 +24,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const setLang = (next: Lang) => {
     setLangState(next);
-    window.localStorage.setItem("safeher_lang", next);
+    window.localStorage.setItem("yenederash_lang", next);
     document.documentElement.lang = next;
   };
 

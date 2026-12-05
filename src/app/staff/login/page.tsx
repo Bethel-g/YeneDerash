@@ -59,8 +59,8 @@ export default function StaffLoginPage() {
 
       <div className="rounded-card border border-[#C9DEEC] bg-info-soft p-4 text-sm text-ink">
         <p className="font-semibold mb-1">Demo accounts (invented data)</p>
-        <p>One-Stop Center: <span className="font-mono">osc.staff@safeher.demo</span> / <span className="font-mono">SafeHerDemo123!</span></p>
-        <p>Police: <span className="font-mono">police.staff@safeher.demo</span> / <span className="font-mono">SafeHerDemo123!</span></p>
+        <p>One-Stop Center: <span className="font-mono">osc.staff@yenederash.demo</span> / <span className="font-mono">YeneDerashDemo123!</span></p>
+        <p>Police: <span className="font-mono">police.staff@yenederash.demo</span> / <span className="font-mono">YeneDerashDemo123!</span></p>
       </div>
     </div>
   );

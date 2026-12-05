@@ -16,6 +16,16 @@ export default function HomePage() {
       </section>
 
       <section aria-label={t("home_eyebrow")} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Link href="/support" className="card block p-6 no-underline hover:bg-[#FCFAFC]">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xl font-semibold text-primary">{t("get_support")}</p>
+              <p className="mt-2 text-sm text-[#5F5968]">{t("get_support_desc")}</p>
+            </div>
+            <AudioButton textKey="get_support" />
+          </div>
+        </Link>
+
         <Link href="/emergency" className="card block p-6 no-underline hover:bg-[#FCFAFC]">
           <div className="flex items-start justify-between gap-3">
             <div>
