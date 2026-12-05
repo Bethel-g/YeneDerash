@@ -79,6 +79,7 @@ model StaffUser {
   assignedReferrals     Referral[] @relation("AssignedTo")
   sentMessages          CaseMessage[]
   notifications         Notification[]
+  trackingSessions      TrackingSession[]
 }
 
 enum ConversationStatus {
@@ -118,6 +119,7 @@ model Report {
   referrals            Referral[]
   auditLogs            AuditLog[]
   notifications        Notification[]
+  trackingSession      TrackingSession?
 }
 
 model Referral {
@@ -336,4 +338,39 @@ model EducationalResource {
 
   @@index([category, status])
   @@index([status, updatedAt])
+}
+
+enum TrackingStatus {
+  WAITING
+  SUPPORTER_ACCEPTED
+  ON_THE_WAY
+  ARRIVED
+  STOPPED
+  EXPIRED
+}
+
+model TrackingSession {
+  id                String         @id @default(cuid())
+  reportId          String         @unique
+  report            Report         @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  supporterId       String?
+  supporter         StaffUser?     @relation(fields: [supporterId], references: [id])
+  status            TrackingStatus @default(WAITING)
+  startedAt         DateTime       @default(now())
+  endedAt           DateTime?
+  expiresAt         DateTime
+  reporterLat       Float?
+  reporterLng       Float?
+  reporterAccuracy  Float?
+  reporterUpdatedAt DateTime?
+  reporterLandmark  String         @default("")
+  supporterLat      Float?
+  supporterLng      Float?
+  supporterAccuracy Float?
+  supporterUpdatedAt DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([supporterId, status])
+  @@map("tracking_sessions")
 }

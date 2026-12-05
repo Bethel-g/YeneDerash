@@ -91,22 +91,32 @@ export async function POST(req: Request) {
       });
 
       // Notifications for institution staff (in-app). No report details in notification body.
+      const notificationsToCreate: Array<{
+        audience: "STAFF" | "SURVIVOR";
+        channel: "IN_APP";
+        type: string;
+        title: string;
+        body: string;
+        reportId: string;
+        referralId?: string;
+        institutionId?: string;
+        staffUserId?: string;
+      }> = [];
+
       for (const referral of created.referrals) {
         const inst = selectedInstitutions.find((i) => i.id === referral.institutionId);
         const staffMembers = inst?.staff || [];
         for (const staff of staffMembers) {
-          await tx.notification.create({
-            data: {
-              audience: "STAFF",
-              channel: "IN_APP",
-              type: "NEW_REFERRAL",
-              title: isUrgent ? "New urgent referral received" : "New referral received",
-              body: "A new report referral was received. Open the dashboard to review and acknowledge it.",
-              reportId: created.id,
-              referralId: referral.id,
-              institutionId: referral.institutionId,
-              staffUserId: staff.id,
-            },
+          notificationsToCreate.push({
+            audience: "STAFF",
+            channel: "IN_APP",
+            type: "NEW_REFERRAL",
+            title: isUrgent ? "New urgent referral received" : "New referral received",
+            body: "A new report referral was received. Open the dashboard to review and acknowledge it.",
+            reportId: created.id,
+            referralId: referral.id,
+            institutionId: referral.institutionId,
+            staffUserId: staff.id,
           });
         }
 
@@ -122,19 +132,21 @@ export async function POST(req: Request) {
       }
 
       // Survivor-facing notification (visible after ref+code tracking)
-      await tx.notification.create({
-        data: {
-          audience: "SURVIVOR",
-          channel: "IN_APP",
-          type: "REPORT_SUBMITTED",
-          title: "Report submitted",
-          body: "Your report was submitted. You can track updates here using your reference and private code.",
-          reportId: created.id,
-        },
+      notificationsToCreate.push({
+        audience: "SURVIVOR",
+        channel: "IN_APP",
+        type: "REPORT_SUBMITTED",
+        title: "Report submitted",
+        body: "Your report was submitted. You can track updates here using your reference and private code.",
+        reportId: created.id,
       });
 
+      if (notificationsToCreate.length > 0) {
+        await tx.notification.createMany({ data: notificationsToCreate });
+      }
+
       return created;
-    });
+    }, { maxWait: 10000, timeout: 25000 });
 
     return NextResponse.json({
       ok: true,

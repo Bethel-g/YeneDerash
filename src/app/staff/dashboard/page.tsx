@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { LiveTrackingMap, type TrackingSessionDTO } from "@/components/LiveTrackingMap";
 
 type StaffUser = {
   id: string;
@@ -68,6 +69,9 @@ export default function StaffDashboardPage() {
   const [chatInputs, setChatInputs] = useState<Record<string, string>>({});
   const [chatLoading, setChatLoading] = useState<string | null>(null);
   const [chatSending, setChatSending] = useState<string | null>(null);
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
+  const [trackingSessions, setTrackingSessions] = useState<Record<string, TrackingSessionDTO | null>>({});
+  const [mapLoading, setMapLoading] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -101,6 +105,27 @@ export default function StaffDashboardPage() {
   }, [router]);
 
   useEffect(() => { load(); }, [load]);
+
+  const toggleMap = async (referralId: string) => {
+    const next = !openMap[referralId];
+    setOpenMap((p) => ({ ...p, [referralId]: next }));
+    if (next) {
+      setMapLoading(referralId);
+      try {
+        const res = await fetch("/api/tracking/supporter", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ referralId, action: "status" }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          setTrackingSessions((p) => ({ ...p, [referralId]: data.session ?? null }));
+        }
+      } finally {
+        setMapLoading(null);
+      }
+    }
+  };
 
   const loadMessages = async (referralId: string) => {
     setChatLoading(referralId);
@@ -272,6 +297,9 @@ export default function StaffDashboardPage() {
                   <button type="button" className="btn btn-secondary" onClick={() => toggleChat(r.id)}>
                     {openChat[r.id] ? "Hide messages" : "Messages"}
                   </button>
+                  <button type="button" className="btn btn-secondary" onClick={() => toggleMap(r.id)}>
+                    {openMap[r.id] ? "Hide live map" : "Live map"}
+                  </button>
                 </div>
               </div>
 
@@ -281,6 +309,27 @@ export default function StaffDashboardPage() {
                 <Field label="GPS (optional)" value={r.report.gpsLat != null && r.report.gpsLng != null ? `${r.report.gpsLat.toFixed(5)}, ${r.report.gpsLng.toFixed(5)}` : "Not provided"} />
                 <Field label="Details (optional)" value={r.report.description || "No details provided"} />
               </div>
+
+              {openMap[r.id] && (
+                <div className="space-y-2">
+                  {mapLoading === r.id ? (
+                    <div className="rounded-card border border-border p-4 text-sm text-[#5F5968]">
+                      Checking live location session...
+                    </div>
+                  ) : trackingSessions[r.id] ? (
+                    <LiveTrackingMap
+                      role="supporter"
+                      referralId={r.id}
+                      initialSession={trackingSessions[r.id]}
+                      onSessionChange={(s) => setTrackingSessions((p) => ({ ...p, [r.id]: s }))}
+                    />
+                  ) : (
+                    <div className="rounded-card border border-border bg-[#FAFAF8] p-4 text-sm text-[#5F5968]">
+                      The reporter has not enabled live location sharing for this report.
+                    </div>
+                  )}
+                </div>
+              )}
 
               {openChat[r.id] && (
                 <div className="rounded-card border border-border bg-[#FBFAFC] p-4 space-y-3">

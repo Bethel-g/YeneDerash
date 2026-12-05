@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/components/LanguageProvider";
+import { LiveTrackingMap, type TrackingSessionDTO } from "@/components/LiveTrackingMap";
 
 type ConfirmationData = {
   reference: string;
@@ -15,6 +16,10 @@ export default function ConfirmationPage() {
   const { t } = useI18n();
   const [data, setData] = useState<ConfirmationData | null>(null);
   const [copied, setCopied] = useState<string>("");
+  const [trackingSession, setTrackingSession] = useState<TrackingSessionDTO | null>(null);
+  const [trackingChoice, setTrackingChoice] = useState<"asked" | "agreed" | "declined">("asked");
+  const [startingTrack, setStartingTrack] = useState(false);
+  const [trackError, setTrackError] = useState("");
 
   useEffect(() => {
     const raw = sessionStorage.getItem("yenederash_last_confirmation");
@@ -90,6 +95,82 @@ export default function ConfirmationPage() {
           </Link>
           <Link href="/" className="btn btn-secondary no-underline">{t("go_home")}</Link>
         </div>
+
+        {data.reportType === "emergency" && (
+          <div className="pt-4 border-t border-[#EFEAEF] space-y-4">
+            {trackingChoice === "asked" && (
+              <div className="rounded-card border border-primary/25 bg-primary-soft/50 p-5 space-y-3">
+                <h2 className="text-lg font-bold text-ink">Share your live location with your supporter?</h2>
+                <p className="text-sm text-[#5F5968]">
+                  Optional. Only your assigned supporter can see your live location. You can stop sharing at any time, and positions are deleted when help arrives or after 1 hour.
+                </p>
+                {trackError && <p className="text-sm text-emergency font-medium">{trackError}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={startingTrack}
+                    className="btn btn-primary py-2 px-4 min-h-[44px] text-sm"
+                    onClick={async () => {
+                      setStartingTrack(true);
+                      setTrackError("");
+                      try {
+                        const res = await fetch("/api/tracking/reporter", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            reference: data.reference,
+                            code: data.verificationCode,
+                            action: "start",
+                          }),
+                        });
+                        const json = await res.json();
+                        if (!res.ok || !json.ok) throw new Error(json.message || "Could not start live sharing.");
+                        setTrackingSession(json.session);
+                        setTrackingChoice("agreed");
+                      } catch (err) {
+                        setTrackError(err instanceof Error ? err.message : "Could not start live sharing.");
+                      } finally {
+                        setStartingTrack(false);
+                      }
+                    }}
+                  >
+                    {startingTrack ? "Starting..." : "Yes, share my live location"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary py-2 px-4 min-h-[44px] text-sm"
+                    onClick={() => setTrackingChoice("declined")}
+                  >
+                    No, keep location private
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {trackingChoice === "declined" && (
+              <div className="rounded-card border border-[#E5E1EA] bg-[#FAF8FC] p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="text-[#5F5968]">Live location sharing is off.</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary py-1.5 px-3 min-h-[38px] text-xs"
+                  onClick={() => setTrackingChoice("asked")}
+                >
+                  Enable later
+                </button>
+              </div>
+            )}
+
+            {trackingChoice === "agreed" && trackingSession && (
+              <LiveTrackingMap
+                role="reporter"
+                reference={data.reference}
+                code={data.verificationCode}
+                initialSession={trackingSession}
+                onSessionChange={(s) => setTrackingSession(s)}
+              />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

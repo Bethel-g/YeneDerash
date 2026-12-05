@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/components/LanguageProvider";
 import { STATUS_KEYS } from "@/lib/i18n";
+import { LiveTrackingMap, type TrackingSessionDTO } from "@/components/LiveTrackingMap";
 
 type Referral = {
   id: string;
@@ -39,6 +40,8 @@ export default function TrackPage() {
   const [chatError, setChatError] = useState<string>("");
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [prefSaving, setPrefSaving] = useState(false);
+  const [trackingSession, setTrackingSession] = useState<TrackingSessionDTO | null>(null);
+  const [startingTrack, setStartingTrack] = useState(false);
 
   useEffect(() => {
     const savedRef = sessionStorage.getItem("yenederash_track_ref");
@@ -52,6 +55,18 @@ export default function TrackPage() {
     });
     const data = await res.json();
     if (res.ok && data.ok) setConversations(data.conversations || []);
+  };
+
+  const loadTracking = async (ref: string, c: string) => {
+    try {
+      const res = await fetch("/api/tracking/reporter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: ref, code: c, action: "status" }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) setTrackingSession(data.session ?? null);
+    } catch {}
   };
 
   const loadNotifications = async (ref: string, c: string) => {
@@ -86,6 +101,7 @@ export default function TrackPage() {
       await Promise.all([
         loadNotifications(reference.trim(), code.trim()),
         loadMessages(reference.trim(), code.trim()),
+        loadTracking(reference.trim(), code.trim()),
       ]);
     } catch {
       setError(t("send_failed"));
@@ -181,6 +197,48 @@ export default function TrackPage() {
 
       {result && (
         <>
+          {trackingSession ? (
+            <LiveTrackingMap
+              role="reporter"
+              reference={reference.trim()}
+              code={code.trim()}
+              initialSession={trackingSession}
+              onSessionChange={(s) => setTrackingSession(s)}
+            />
+          ) : result.isUrgent ? (
+            <div className="card p-5 space-y-3">
+              <h2 className="text-lg font-bold text-ink">Share your live location with your supporter?</h2>
+              <p className="text-sm text-[#5F5968]">
+                Optional. Only your assigned supporter can see your live location, and you can stop sharing anytime.
+              </p>
+              <button
+                type="button"
+                disabled={startingTrack}
+                className="btn btn-primary py-2 px-4 min-h-[42px] text-sm"
+                onClick={async () => {
+                  setStartingTrack(true);
+                  try {
+                    const res = await fetch("/api/tracking/reporter", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        reference: reference.trim(),
+                        code: code.trim(),
+                        action: "start",
+                      }),
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.ok) setTrackingSession(data.session);
+                  } finally {
+                    setStartingTrack(false);
+                  }
+                }}
+              >
+                {startingTrack ? "Starting..." : "Yes, share my live location"}
+              </button>
+            </div>
+          ) : null}
+
           <div className="card p-5 sm:p-6 space-y-4" aria-live="polite">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
