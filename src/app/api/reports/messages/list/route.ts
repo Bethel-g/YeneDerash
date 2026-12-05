@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { verifyCode } from "@/lib/security";
+import { verifySurvivorAccess } from "@/lib/access-guard";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const reference = String(body?.reference || "").trim().toUpperCase();
-    const code = String(body?.code || "").trim().toUpperCase();
-    if (!reference || !code) return NextResponse.json({ ok: false, message: "Missing reference or code." }, { status: 400 });
+    const access = await verifySurvivorAccess(body?.reference, body?.code);
+    if (!access.ok) {
+      const status = access.reason === "rate_limited" ? 429 : 404;
+      return NextResponse.json({ ok: false, message: status === 429 ? "Too many attempts. Please wait and try again." : "Not found." }, { status });
+    }
+    const report = access.report;
 
-    const report = await prisma.report.findUnique({
-      where: { reference },
+    const full = await prisma.report.findUnique({
+      where: { id: report.id },
       include: {
         referrals: {
           include: {
@@ -21,27 +24,26 @@ export async function POST(req: Request) {
         },
       },
     });
-    if (!report || !verifyCode(code, report.verificationCodeHash)) {
-      return NextResponse.json({ ok: false, message: "Not found." }, { status: 404 });
-    }
+    if (!full) return NextResponse.json({ ok: false, message: "Not found." }, { status: 404 });
 
     // mark staff/system messages as read by survivor
-    const referralIds = report.referrals.map((r) => r.id);
+    const referralIds = full.referrals.map((r) => r.id);
     await prisma.caseMessage.updateMany({
       where: { referralId: { in: referralIds }, senderType: { in: ["STAFF", "SYSTEM"] }, readBySurvivorAt: null },
       data: { readBySurvivorAt: new Date() },
     });
     await prisma.notification.updateMany({
-      where: { reportId: report.id, audience: "SURVIVOR", isRead: false },
+      where: { reportId: full.id, audience: "SURVIVOR", isRead: false },
       data: { isRead: true, readAt: new Date() },
     });
 
     return NextResponse.json({
       ok: true,
-      conversations: report.referrals.map((r) => ({
+      conversations: full.referrals.map((r) => ({
         referralId: r.id,
         institutionName: r.institution.name,
         status: r.status,
+        conversationStatus: r.conversationStatus,
         messages: r.messages.map((m) => ({
           id: m.id,
           senderType: m.senderType,

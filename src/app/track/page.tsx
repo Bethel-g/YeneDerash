@@ -23,7 +23,7 @@ type TrackResult = {
 
 type NotificationItem = { id: string; type: string; title: string; body: string; isRead: boolean; createdAt: string };
 type MessageItem = { id: string; senderType: string; senderName: string; body: string; createdAt: string };
-type Conversation = { referralId: string; institutionName: string; status: string; messages: MessageItem[] };
+type Conversation = { referralId: string; institutionName: string; status: string; conversationStatus: string; messages: MessageItem[] };
 
 export default function TrackPage() {
   const { t } = useI18n();
@@ -37,6 +37,8 @@ export default function TrackPage() {
   const [chatInputs, setChatInputs] = useState<Record<string, string>>({});
   const [sending, setSending] = useState<string | null>(null);
   const [chatError, setChatError] = useState<string>("");
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [prefSaving, setPrefSaving] = useState(false);
 
   useEffect(() => {
     const savedRef = sessionStorage.getItem("safeher_track_ref");
@@ -80,6 +82,7 @@ export default function TrackPage() {
         return;
       }
       setResult(data.report);
+      setNotificationsEnabled(!!data.report.notificationsEnabled);
       await Promise.all([
         loadNotifications(reference.trim(), code.trim()),
         loadMessages(reference.trim(), code.trim()),
@@ -104,7 +107,7 @@ export default function TrackPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setChatError(t("send_failed"));
+        setChatError(data.message || t("send_failed"));
         return;
       }
       setChatInputs((p) => ({ ...p, [referralId]: "" }));
@@ -114,6 +117,32 @@ export default function TrackPage() {
     } finally {
       setSending(null);
     }
+  };
+
+  const toggleNotifications = async () => {
+    setPrefSaving(true);
+    try {
+      const next = !notificationsEnabled;
+      const res = await fetch("/api/reports/preferences", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: reference.trim(), code: code.trim(), notificationsEnabled: next }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) setNotificationsEnabled(next);
+    } finally {
+      setPrefSaving(false);
+    }
+  };
+
+  const setConversation = async (referralId: string, action: "pause" | "resume" | "close") => {
+    try {
+      const res = await fetch("/api/reports/conversation-status", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: reference.trim(), code: code.trim(), referralId, action }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) await loadMessages(reference.trim(), code.trim());
+    } catch {}
   };
 
   const statusLabel = (status: string) => t(STATUS_KEYS[status] || "status_pending_delivery");
@@ -204,16 +233,40 @@ export default function TrackPage() {
           </div>
 
           <div className="card p-5 sm:p-6 space-y-5">
-            <div>
-              <h2 className="text-lg font-semibold text-ink">{t("secure_chat")}</h2>
-              <p className="text-sm text-[#5F5968] mt-1">{t("secure_chat_hint")}</p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-ink">{t("secure_chat")}</h2>
+                <p className="text-sm text-[#5F5968] mt-1">{t("secure_chat_hint")}</p>
+              </div>
+              <button type="button" className="btn btn-secondary min-h-[40px] py-2" onClick={toggleNotifications} disabled={prefSaving}>
+                {notificationsEnabled ? "Stop notifications" : "Enable notifications"}
+              </button>
             </div>
+
+            <div className="rounded-card border border-[#F0D68A] bg-warning-soft p-4 text-sm text-ink space-y-1">
+              <p className="font-semibold">Not an emergency service</p>
+              <p>This secure chat is not monitored 24/7 and is not an emergency dispatch service. If you are in danger, contact a trusted person or local emergency services if it is safe to do so.</p>
+              <p className="text-[#5F5968]">Expected response time (prototype): within staffed hours. Staffed hours are set by each institution (not configured in this demo).</p>
+            </div>
+
             {chatError && <div className="rounded-card border border-[#F2B8B5] bg-emergency-soft p-3 text-sm text-[#7A1F1A]" role="alert">{chatError}</div>}
-            {conversations.map((conv) => (
+            {conversations.map((conv) => {
+              const pausedOrClosed = conv.conversationStatus === "PAUSED" || conv.conversationStatus === "CLOSED";
+              return (
               <div key={conv.referralId} className="rounded-card border border-border p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-ink">{conv.institutionName}</p>
-                  <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(conv.status)}`}>{statusLabel(conv.status)}</span>
+                  <div>
+                    <p className="font-semibold text-ink">{conv.institutionName}</p>
+                    <p className="text-xs text-[#6B6573] mt-1">Conversation: {conv.conversationStatus?.replaceAll("_", " ").toLowerCase() || "open"}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(conv.status)}`}>{statusLabel(conv.status)}</span>
+                    {conv.conversationStatus === "PAUSED" ? (
+                      <button type="button" className="btn btn-secondary min-h-[36px] py-1 px-3 text-sm" onClick={() => setConversation(conv.referralId, "resume")}>Resume</button>
+                    ) : conv.conversationStatus !== "CLOSED" ? (
+                      <button type="button" className="btn btn-secondary min-h-[36px] py-1 px-3 text-sm" onClick={() => setConversation(conv.referralId, "pause")}>Pause</button>
+                    ) : null}
+                  </div>
                 </div>
                 <div className="space-y-2 max-h-[320px] overflow-auto pr-1">
                   {conv.messages.length === 0 ? (
@@ -238,15 +291,17 @@ export default function TrackPage() {
                     className="input min-h-[72px]"
                     value={chatInputs[conv.referralId] || ""}
                     onChange={(e) => setChatInputs((p) => ({ ...p, [conv.referralId]: e.target.value }))}
-                    placeholder={t("type_message")}
+                    placeholder={pausedOrClosed ? "Conversation is paused/closed. Resume to send a message." : t("type_message")}
                     maxLength={2000}
+                    disabled={pausedOrClosed}
                   />
-                  <button type="button" className="btn btn-primary shrink-0" onClick={() => sendMessage(conv.referralId)} disabled={sending === conv.referralId || !(chatInputs[conv.referralId] || "").trim()}>
+                  <button type="button" className="btn btn-primary shrink-0" onClick={() => sendMessage(conv.referralId)} disabled={pausedOrClosed || sending === conv.referralId || !(chatInputs[conv.referralId] || "").trim()}>
                     {sending === conv.referralId ? "..." : t("send_message")}
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}

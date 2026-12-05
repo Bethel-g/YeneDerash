@@ -81,10 +81,22 @@ model StaffUser {
   notifications         Notification[]
 }
 
+enum ConversationStatus {
+  OPEN
+  WAITING_FOR_SURVIVOR
+  WAITING_FOR_INSTITUTION
+  PAUSED
+  CLOSED
+}
+
 model Report {
   id                   String     @id @default(cuid())
   reference            String     @unique
   verificationCodeHash String
+  accessCodeExpiresAt  DateTime?
+  accessCodeRevokedAt  DateTime?
+  failedAccessAttempts Int        @default(0)
+  lastFailedAccessAt   DateTime?
   language             String     @default("en")
   isUrgent             Boolean    @default(false)
   reportType           ReportType @default(STANDARD)
@@ -94,6 +106,13 @@ model Report {
   gpsLat               Float?
   gpsLng               Float?
   // Never required: name, phone, exact address, evidence, perpetrator details.
+  // Safe notification preferences (survivor-controlled). No SMS/email sent unless explicitly opted in.
+  notificationsEnabled Boolean    @default(true)
+  smsOptIn             Boolean    @default(false)
+  smsSafe              Boolean    @default(false)
+  emailOptIn           Boolean    @default(false)
+  emailSafe            Boolean    @default(false)
+  preferredChannel     String     @default("IN_APP")
   createdAt            DateTime   @default(now())
   updatedAt            DateTime   @updatedAt
   referrals            Referral[]
@@ -102,22 +121,23 @@ model Report {
 }
 
 model Referral {
-  id               String         @id @default(cuid())
-  reportId         String
-  report           Report         @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  institutionId    String
-  institution      Institution    @relation(fields: [institutionId], references: [id])
-  status           ReferralStatus @default(PENDING_DELIVERY)
-  acknowledgedById String?
-  acknowledgedBy   StaffUser?     @relation("AcknowledgedBy", fields: [acknowledgedById], references: [id])
-  acknowledgedAt   DateTime?
-  assignedStaffId  String?
-  assignedStaff    StaffUser?     @relation("AssignedTo", fields: [assignedStaffId], references: [id])
-  assignedAt       DateTime?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-  messages         CaseMessage[]
-  notifications    Notification[]
+  id                 String             @id @default(cuid())
+  reportId           String
+  report             Report             @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  institutionId      String
+  institution        Institution        @relation(fields: [institutionId], references: [id])
+  status             ReferralStatus     @default(PENDING_DELIVERY)
+  conversationStatus ConversationStatus @default(OPEN)
+  acknowledgedById   String?
+  acknowledgedBy     StaffUser?         @relation("AcknowledgedBy", fields: [acknowledgedById], references: [id])
+  acknowledgedAt     DateTime?
+  assignedStaffId    String?
+  assignedStaff      StaffUser?         @relation("AssignedTo", fields: [assignedStaffId], references: [id])
+  assignedAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  messages           CaseMessage[]
+  notifications      Notification[]
 
   @@index([institutionId, status])
   @@index([reportId])

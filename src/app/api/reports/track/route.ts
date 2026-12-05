@@ -1,37 +1,26 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { verifyCode } from "@/lib/security";
+import { verifySurvivorAccess } from "@/lib/access-guard";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const reference = String(body?.reference || "").trim().toUpperCase();
-    const code = String(body?.code || "").trim().toUpperCase();
-    if (!reference || !code) {
-      return NextResponse.json({ ok: false, message: "Missing reference or code." }, { status: 400 });
+    const access = await verifySurvivorAccess(body?.reference, body?.code);
+    if (!access.ok) {
+      const status = access.reason === "rate_limited" ? 429 : 404;
+      const message = access.reason === "rate_limited"
+        ? "Too many attempts. Please wait and try again."
+        : "Not found.";
+      return NextResponse.json({ ok: false, message }, { status });
     }
-
-    const report = await prisma.report.findUnique({
-      where: { reference },
-      include: {
-        referrals: {
-          include: { institution: true },
-          orderBy: { createdAt: "asc" },
-        },
-      },
-    });
-
-    // Do not reveal whether reference exists; require both reference+code.
-    if (!report || !verifyCode(code, report.verificationCodeHash)) {
-      return NextResponse.json({ ok: false, message: "Not found." }, { status: 404 });
-    }
+    const report = access.report;
 
     await prisma.auditLog.create({
       data: {
         reportId: report.id,
         actorType: "SURVIVOR",
         action: "REPORT_TRACKED",
-        details: "reference+code verified",
+        details: "reference+credential verified",
       },
     });
 
@@ -42,11 +31,14 @@ export async function POST(req: Request) {
         reportType: report.reportType,
         isUrgent: report.isUrgent,
         createdAt: report.createdAt.toISOString(),
+        notificationsEnabled: report.notificationsEnabled,
+        preferredChannel: report.preferredChannel,
         referrals: report.referrals.map((r) => ({
           id: r.id,
           institutionName: r.institution.name,
           institutionType: r.institution.type,
           status: r.status,
+          conversationStatus: r.conversationStatus,
           acknowledgedAt: r.acknowledgedAt ? r.acknowledgedAt.toISOString() : null,
         })),
       },
