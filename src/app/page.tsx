@@ -8,59 +8,44 @@ export default function HomePage() {
   const { t } = useI18n();
 
   return (
-    <div className="space-y-6">
-      <section aria-labelledby="home-title" className="space-y-3">
-        <p className="text-sm font-bold uppercase tracking-wide text-primary">{t("home_eyebrow")}</p>
-        <h1 id="home-title" className="text-[32px] leading-tight font-bold text-ink max-w-[820px]">
+    <div className="max-w-[760px] mx-auto space-y-8">
+      <section aria-labelledby="home-title" className="space-y-3 pt-2">
+        <h1 id="home-title" className="text-3xl sm:text-[36px] leading-tight font-bold text-ink">
           {t("home_title")}
         </h1>
-        <p className="text-base text-[#5F5968] max-w-[720px]">{t("home_lead")}</p>
+        <p className="text-base text-[#5F5968]">{t("home_lead")}</p>
       </section>
 
-      <section aria-label={t("home_eyebrow")} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Link
-          href="/emergency"
-          className="card relative flex items-start gap-4 p-6 pr-16 border-2 border-[#EFCACA] bg-[#FFFAFA] hover:translate-y-[-1px] no-underline min-h-[140px]"
-        >
-          <div className="text-3xl leading-none" aria-hidden="true">🆘</div>
-          <div>
-            <span className="block text-2xl font-bold text-emergency mb-1">{t("emergency_help")}</span>
-            <span className="block text-base text-[#5F5968]">{t("emergency_help_desc")}</span>
-          </div>
-          <div className="absolute top-4 right-4">
+      <section aria-label={t("home_eyebrow")} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Link href="/emergency" className="card block p-6 no-underline hover:bg-[#FCFAFC]">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xl font-semibold text-emergency">{t("emergency_help")}</p>
+              <p className="mt-2 text-sm text-[#5F5968]">{t("emergency_help_desc")}</p>
+            </div>
             <AudioButton textKey="emergency_help" />
           </div>
         </Link>
 
-        <Link
-          href="/report"
-          className="card relative flex items-start gap-4 p-6 pr-16 border-2 border-[#CFE3DC] bg-[#FBFEFD] hover:translate-y-[-1px] no-underline min-h-[140px]"
-        >
-          <div className="text-3xl leading-none" aria-hidden="true">📝</div>
-          <div>
-            <span className="block text-2xl font-bold text-primary mb-1">{t("report_violence")}</span>
-            <span className="block text-base text-[#5F5968]">{t("report_violence_desc")}</span>
-          </div>
-          <div className="absolute top-4 right-4">
+        <Link href="/report" className="card block p-6 no-underline hover:bg-[#FCFAFC]">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xl font-semibold text-primary">{t("report_violence")}</p>
+              <p className="mt-2 text-sm text-[#5F5968]">{t("report_violence_desc")}</p>
+            </div>
             <AudioButton textKey="report_violence" />
           </div>
         </Link>
       </section>
 
       <div className="flex flex-wrap items-center gap-4">
-        <Link href="/track" className="btn btn-secondary no-underline">
-          <span aria-hidden="true">🔍</span>
-          <span>{t("track_report")}</span>
-        </Link>
-        <Link href="/staff/login" className="text-sm text-[#5F5968] underline underline-offset-2">
-          {t("staff_sign_in")}
-        </Link>
+        <Link href="/track" className="btn btn-secondary no-underline">{t("track_report")}</Link>
+        <Link href="/staff/login" className="text-sm text-[#5F5968] underline underline-offset-2">{t("staff_sign_in")}</Link>
       </div>
 
-      <div className="card p-4 sm:p-5 bg-warning-soft border-[#F0D68A] flex items-start gap-3" role="note">
-        <div className="text-xl leading-7" aria-hidden="true">⚠️</div>
+      <div className="border border-[#EAE5D3] bg-[#FFFDF7] rounded-lg p-4 flex items-start gap-3" role="note">
         <div className="flex-1">
-          <p className="font-semibold text-ink">{t("safety_note_title")}</p>
+          <p className="font-medium text-ink">{t("safety_note_title")}</p>
           <p className="text-sm text-[#5F5968] mt-1">{t("quick_exit_note")}</p>
         </div>
         <AudioButton textKey="quick_exit_note" />

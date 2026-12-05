@@ -4,7 +4,7 @@
 
 :root {
   color: #1F1B24;
-  background: #FAF8FC;
+  background: #FFFFFF;
 }
 
 html {
@@ -13,7 +13,7 @@ html {
 
 body {
   margin: 0;
-  background: #FAF8FC;
+  background: #FFFFFF;
   color: #1F1B24;
   font-size: 16px;
   line-height: 1.5;
@@ -44,30 +44,30 @@ body {
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-control px-4 py-3 min-h-[48px] min-w-[48px] font-semibold text-base border border-transparent transition-colors;
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-3 min-h-[48px] min-w-[48px] font-medium text-base border border-transparent transition-colors;
   }
   .btn-primary {
     @apply bg-primary text-white hover:bg-primary-dark;
   }
   .btn-secondary {
-    @apply bg-white text-ink border-border hover:bg-[#F7F4FA];
+    @apply bg-white text-ink border border-[#D8D2DE] hover:bg-[#FAF8FC];
   }
   .btn-emergency {
     @apply bg-emergency text-white hover:bg-emergency-dark;
   }
   .btn-ghost {
-    @apply bg-transparent text-ink border-transparent hover:bg-[#F3EEF8] px-2;
+    @apply bg-transparent text-ink border-transparent hover:bg-[#F7F4FA] px-2;
   }
   .input {
-    @apply w-full rounded-control border border-control bg-white px-3 py-3 min-h-[48px] text-base text-ink placeholder:text-[#7A7285];
+    @apply w-full rounded-md border border-[#CFC9D6] bg-white px-3 py-3 min-h-[48px] text-base text-ink placeholder:text-[#7A7285];
   }
   .card {
-    @apply bg-surface border border-border rounded-card shadow-card;
+    @apply bg-white border border-[#E5E1EA] rounded-lg shadow-none;
   }
   .field-label {
-    @apply block text-base font-semibold text-ink mb-1;
+    @apply block text-base font-medium text-ink mb-1;
   }
   .field-hint {
-    @apply text-sm text-[#5F5968] mb-2;
+    @apply text-sm text-[#66606F] mb-2;
   }
 }

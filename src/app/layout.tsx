@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <LanguageProvider>
           <SkipLink />
           <AppHeader />
-          <main id="main" className="mx-auto max-w-[1120px] px-4 sm:px-6 py-6 sm:py-8">
+          <main id="main" className="mx-auto max-w-[960px] px-4 sm:px-6 py-6 sm:py-8">
             {children}
           </main>
           <AppFooter />

@@ -15,7 +15,7 @@ export function QuickExitButton() {
   };
 
   return (
-    <button type="button" onClick={handleExit} className="btn btn-secondary border-[#E8CACA] text-[#7A2E2E]">
+    <button type="button" onClick={handleExit} className="btn btn-secondary text-[#7A2E2E]">
       <span aria-hidden="true">↗</span>
       <span>{t("quick_exit")}</span>
     </button>
